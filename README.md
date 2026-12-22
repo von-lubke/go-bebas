@@ -105,16 +105,30 @@ docker run -d --name go-bebas -p 8080:8080 ghcr.io/von-lubke/go-bebas:latest
 
 ---
 
-## CI/CD & Keamanan Image (Trivy)
+## CI/CD, Release & Keamanan Image (Trivy)
 
-Workflow GitHub Actions berada di [`.github/workflows/docker-ci.yml`](.github/workflows/docker-ci.yml) dan berjalan otomatis pada setiap `push` ke `main`, tag `v*`, serta `pull_request`:
+### 1. Continuous Integration ([`.github/workflows/docker-ci.yml`](.github/workflows/docker-ci.yml))
+Berjalan otomatis pada setiap `push` ke `main` dan `pull_request`:
 
 1. **Job `test`** — Menjalankan `npm ci`, `npm run lint`, `npm test`, dan `npm run build`.
 2. **Job `docker`**:
    - **Trivy Config Scan** — Memindai `Dockerfile` dan konfigurasi proyek dari miskonfigurasi tingkat `CRITICAL`/`HIGH`.
    - **Docker Build & Smoke Test** — Membangun image lokal, menyalakan container, dan memverifikasi `/healthz` serta halaman utama.
    - **Trivy Image Vulnerability Scan** — Memindai OS packages & library terhadap kerentanan `CRITICAL`/`HIGH`, mengunggah laporan SARIF ke tab **GitHub Security**, dan menggagalkan pipeline jika ditemukan kerentanan yang sudah memiliki perbaikan (*fix*).
-   - **Publish ke GHCR** — Membangun dan mem-push image multi-arsitektur (`linux/amd64`, `linux/arm64`) ke `ghcr.io/von-lubke/go-bebas` saat push ke `main` atau rilis tag `v*`.
+   - **Publish ke GHCR** — Membangun dan mem-push image multi-arsitektur (`linux/amd64`, `linux/arm64`) ke `ghcr.io/von-lubke/go-bebas` saat push ke `main`.
+
+### 2. Release Pipeline ([`.github/workflows/release.yml`](.github/workflows/release.yml))
+Berjalan otomatis saat push tag semver (`v*`) atau manual melalui **Actions → Release → Run workflow**:
+
+1. **Validate, Test & Package** — Memvalidasi format tag semver, menjalankan `lint`, `test`, `build`, lalu mengemas `go-bebas-<tag>-dist.tar.gz`, `go-bebas-<tag>-dist.zip`, dan `SHA256SUMS.txt`.
+2. **Docker Build, Trivy Scan & Publish** — Menjalankan smoke test + security gate Trivy (`CRITICAL`/`HIGH`), lalu mem-push image multi-arch (`linux/amd64`, `linux/arm64`) ke GHCR dengan tag `vX.Y.Z`, `X.Y.Z`, `X.Y`, dan `latest` (untuk rilis stabil).
+3. **GitHub Release** — Membuat GitHub Release otomatis lengkap dengan *auto-generated changelog*, image digest Docker, dan lampiran arsip statis + checksum.
+
+```bash
+# Membuat rilis baru via Git tag
+git tag -a v1.0.0 -m "Release v1.0.0"
+git push origin v1.0.0
+```
 
 ### Menjalankan Scan Trivy Secara Lokal
 
@@ -143,7 +157,8 @@ GoBebas dirancang khusus untuk pembelajaran **Go Fundamentals** secara instan di
 ```text
 go-bebas/
 ├── .github/workflows/
-│   └── docker-ci.yml         # CI: lint, test, build, Trivy scan, & push GHCR
+│   ├── docker-ci.yml         # CI: lint, test, build, Trivy scan, & push GHCR
+│   └── release.yml           # Release: semver tag, dist archive, Trivy, GHCR, & GitHub Release
 ├── src/
 │   ├── components/           # UI: Roadmap, LessonWorkspace, Quiz, Playground, Cheatsheet
 │   ├── data/                 # Kurikulum 9 bab (32 materi) & template playground
