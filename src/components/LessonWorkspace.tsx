@@ -28,6 +28,7 @@ import { CodingLesson, Lesson } from '../data/types';
 import { evaluateLessonCode, LessonEvaluationResult } from '../engine/evaluator';
 import { GoRunResult, runGoCode } from '../engine/interpreter';
 import { calculateLevel } from '../utils/progressStore';
+import { getGoErrorHint } from '../utils/goDiagnostics';
 import { FormattedProse, GoCodeBlock } from './FormattedProse';
 import { GoCodeEditor } from './GoCodeEditor';
 import { QuizWorkspace } from './QuizWorkspace';
@@ -565,19 +566,37 @@ export function LessonWorkspace({
                           </span>
                         )}
                       </div>
-                      <pre className="flex-1 min-h-[100px] rounded-lg border border-slate-800 bg-slate-950 p-3 font-mono text-xs leading-5 overflow-auto whitespace-pre-wrap">
+                      <div className="flex-1 min-h-[100px] rounded-lg border border-slate-800 bg-slate-950 p-3 font-mono text-xs leading-5 overflow-auto whitespace-pre-wrap">
                         {!runResult ? (
                           <span className="text-slate-500">
                             Klik &ldquo;Jalankan&rdquo; untuk melihat output program di sini.
                           </span>
                         ) : runResult.error ? (
-                          <span className="text-rose-400">{runResult.error}</span>
+                          <div className="space-y-2.5">
+                            <div className="text-rose-400">{runResult.error}</div>
+                            {(() => {
+                              const hint = getGoErrorHint(runResult.error, currentCode);
+                              return (
+                                <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-2.5 font-sans text-[11px] text-amber-200 space-y-1">
+                                  <div className="font-semibold text-amber-300">
+                                    Saran Perbaikan: {hint.title}
+                                  </div>
+                                  <p className="text-amber-100/90 leading-relaxed">{hint.suggestion}</p>
+                                  {hint.example && (
+                                    <pre className="mt-1 p-1.5 rounded bg-slate-950/80 border border-slate-800 font-mono text-[11px] text-sky-300 overflow-x-auto">
+                                      {hint.example}
+                                    </pre>
+                                  )}
+                                </div>
+                              );
+                            })()}
+                          </div>
                         ) : runResult.stdout ? (
                           <span className="text-emerald-300">{runResult.stdout}</span>
                         ) : (
                           <span className="text-slate-500">(Program selesai tanpa output)</span>
                         )}
-                      </pre>
+                      </div>
                     </div>
                   </div>
                 )}

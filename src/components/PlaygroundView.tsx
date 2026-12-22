@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Play, Terminal, Trash2 } from 'lucide-react';
 import { PLAYGROUND_TEMPLATES } from '../data/playgroundTemplates';
 import { GoRunResult, runGoCode } from '../engine/interpreter';
+import { getGoErrorHint } from '../utils/goDiagnostics';
 import { GoCodeEditor } from './GoCodeEditor';
 
 interface PlaygroundViewProps {
@@ -159,19 +160,37 @@ export function PlaygroundView({ initialCode, initialStdin }: PlaygroundViewProp
               </div>
             </div>
 
-            <pre className="flex-1 p-4 font-mono text-[13px] leading-6 overflow-auto whitespace-pre-wrap">
+            <div className="flex-1 p-4 font-mono text-[13px] leading-6 overflow-auto whitespace-pre-wrap">
               {!result ? (
                 <span className="text-slate-500">
                   Tekan &ldquo;Jalankan Kode&rdquo; atau Ctrl+Enter untuk menjalankan program Go.
                 </span>
               ) : result.error ? (
-                <span className="text-rose-400">{result.error}</span>
+                <div className="space-y-3">
+                  <div className="text-rose-400">{result.error}</div>
+                  {(() => {
+                    const hint = getGoErrorHint(result.error, code);
+                    return (
+                      <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 font-sans text-xs text-amber-200 space-y-1.5">
+                        <div className="font-semibold text-amber-300">
+                          Saran Perbaikan: {hint.title}
+                        </div>
+                        <p className="text-amber-100/90 leading-relaxed">{hint.suggestion}</p>
+                        {hint.example && (
+                          <pre className="mt-1.5 p-2 rounded bg-slate-950/80 border border-slate-800 font-mono text-[11px] text-sky-300 overflow-x-auto">
+                            {hint.example}
+                          </pre>
+                        )}
+                      </div>
+                    );
+                  })()}
+                </div>
               ) : result.stdout ? (
                 <span className="text-emerald-300">{result.stdout}</span>
               ) : (
                 <span className="text-slate-500">(Program selesai tanpa mencetak output)</span>
               )}
-            </pre>
+            </div>
           </div>
         </div>
       </div>

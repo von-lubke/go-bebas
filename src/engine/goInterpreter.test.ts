@@ -5,6 +5,8 @@ import { evaluateLessonCode } from './evaluator';
 import { ALL_LESSONS } from '../data/curriculum';
 import { CHEATSHEET_ENTRIES, PLAYGROUND_TEMPLATES } from '../data/playgroundTemplates';
 import { calculateLevel, DEFAULT_PROGRESS, markLessonCompleted, mergeProgress } from '../utils/progressStore';
+import { getGoSuggestions } from '../utils/goAutocomplete';
+import { getGoErrorHint } from '../utils/goDiagnostics';
 
 test('Go interpreter: basic arithmetic, integer division, and printf formatting', () => {
   const code = `
@@ -160,4 +162,27 @@ test('Progress store: mergeProgress unions completed lessons, recalculates XP, a
   assert.equal(merged.savedCode['go-03-kuis-dasar'], 'remote-code-3');
   assert.equal(merged.theme, 'dark');
 });
+
+test('Go autocomplete: suggests package members, snippets, and local variables', () => {
+  const code1 = 'package main\nfunc main() {\n    fmt.Pr\n}';
+  const cursor1 = code1.indexOf('fmt.Pr') + 'fmt.Pr'.length;
+  const res1 = getGoSuggestions(code1, cursor1);
+  assert.ok(res1.items.some((i) => i.label === 'Println'));
+  assert.ok(res1.items.some((i) => i.label === 'Printf'));
+
+  const code2 = 'package main\nfunc main() {\n    totalSkor := 100\n    tot\n}';
+  const cursor2 = code2.indexOf('    tot') + '    tot'.length;
+  const res2 = getGoSuggestions(code2, cursor2);
+  assert.ok(res2.items.some((i) => i.label === 'totalSkor' && i.kind === 'var'));
+});
+
+test('Go diagnostics: returns actionable Indonesian fix hints for common errors', () => {
+  const missingImport = getGoErrorHint("Baris 4: Variabel 'fmt' belum dideklarasikan", 'package main\nfunc main() { fmt.Println(1) }');
+  assert.match(missingImport.title, /fmt/);
+  assert.match(missingImport.example ?? '', /import "fmt"/);
+
+  const loopHint = getGoErrorHint('Batas iterasi terlampaui (infinite loop)', 'for {}');
+  assert.match(loopHint.title, /infinite loop/i);
+});
+
 
