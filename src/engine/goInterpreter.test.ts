@@ -4,7 +4,7 @@ import { runGoCode } from './interpreter';
 import { evaluateLessonCode } from './evaluator';
 import { ALL_LESSONS } from '../data/curriculum';
 import { CHEATSHEET_ENTRIES, PLAYGROUND_TEMPLATES } from '../data/playgroundTemplates';
-import { calculateLevel, DEFAULT_PROGRESS, markLessonCompleted } from '../utils/progressStore';
+import { calculateLevel, DEFAULT_PROGRESS, markLessonCompleted, mergeProgress } from '../utils/progressStore';
 
 test('Go interpreter: basic arithmetic, integer division, and printf formatting', () => {
   const code = `
@@ -135,3 +135,29 @@ test('Progress store: markLessonCompleted is idempotent and level calculation is
   assert.deepEqual(calculateLevel(0), { level: 1, currentXpInLevel: 0, xpForNextLevel: 120 });
   assert.deepEqual(calculateLevel(250), { level: 3, currentXpInLevel: 10, xpForNextLevel: 120 });
 });
+
+test('Progress store: mergeProgress unions completed lessons, recalculates XP, and preserves savedCode', () => {
+  const local = {
+    completedLessonIds: ['go-01-halo', 'go-02-komentar-output'],
+    xp: 35,
+    savedCode: { 'go-01-halo': 'local-code-1' },
+    lastLessonId: 'go-02-komentar-output',
+    theme: 'dark' as const,
+  };
+  const remote = {
+    completedLessonIds: ['go-01-halo', 'go-03-kuis-dasar'],
+    xp: 35,
+    savedCode: { 'go-01-halo': 'remote-code-1', 'go-03-kuis-dasar': 'remote-code-3' },
+    lastLessonId: 'go-03-kuis-dasar',
+    theme: 'light' as const,
+  };
+  const xpById = { 'go-01-halo': 15, 'go-02-komentar-output': 20, 'go-03-kuis-dasar': 20 };
+
+  const merged = mergeProgress(local, remote, xpById);
+  assert.deepEqual(new Set(merged.completedLessonIds), new Set(['go-01-halo', 'go-02-komentar-output', 'go-03-kuis-dasar']));
+  assert.equal(merged.xp, 55);
+  assert.equal(merged.savedCode['go-01-halo'], 'local-code-1');
+  assert.equal(merged.savedCode['go-03-kuis-dasar'], 'remote-code-3');
+  assert.equal(merged.theme, 'dark');
+});
+
