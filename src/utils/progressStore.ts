@@ -65,3 +65,43 @@ export function calculateLevel(xp: number): { level: number; currentXpInLevel: n
   const currentXpInLevel = xp % xpPerLevel;
   return { level, currentXpInLevel, xpForNextLevel: xpPerLevel };
 }
+
+export function mergeProgress(
+  local: UserProgress,
+  remote: UserProgress | null,
+  lessonXpById?: Record<string, number>,
+): UserProgress {
+  if (!remote) return { ...local };
+
+  const completedSet = new Set<string>([
+    ...remote.completedLessonIds,
+    ...local.completedLessonIds,
+  ]);
+  const completedLessonIds = Array.from(completedSet);
+
+  let xp: number;
+  if (lessonXpById) {
+    xp = completedLessonIds.reduce((sum, id) => sum + (lessonXpById[id] ?? 0), 0);
+  } else {
+    xp = Math.max(local.xp, remote.xp);
+  }
+
+  const savedCode: Record<string, string> = {
+    ...remote.savedCode,
+    ...local.savedCode,
+  };
+
+  const lastLessonId =
+    remote.completedLessonIds.length > local.completedLessonIds.length
+      ? remote.lastLessonId
+      : local.lastLessonId || remote.lastLessonId;
+
+  return {
+    completedLessonIds,
+    xp,
+    savedCode,
+    lastLessonId,
+    theme: local.theme,
+  };
+}
+

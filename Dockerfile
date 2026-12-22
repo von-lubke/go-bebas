@@ -12,6 +12,12 @@ RUN npm ci
 # Copy application source and build production bundle
 COPY index.html tsconfig.json vite.config.ts ./
 COPY src ./src
+
+ARG VITE_SUPABASE_URL=""
+ARG VITE_SUPABASE_ANON_KEY=""
+ENV VITE_SUPABASE_URL=${VITE_SUPABASE_URL}
+ENV VITE_SUPABASE_ANON_KEY=${VITE_SUPABASE_ANON_KEY}
+
 RUN npm run build
 
 # Stage 2: Serve static assets with unprivileged Nginx

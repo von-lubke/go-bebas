@@ -105,6 +105,29 @@ docker run -d --name go-bebas -p 8080:8080 ghcr.io/von-lubke/go-bebas:latest
 
 ---
 
+## Sinkronisasi Cloud dengan Supabase & Deploy Vercel
+
+GoBebas mendukung penyimpanan hybrid: **Local-First (`localStorage`) + Cloud Sync (Supabase PostgreSQL)**. Jika variabel lingkungan Supabase tidak diisi, aplikasi tetap berjalan normal tanpa login.
+
+### 1. Setup Supabase (Gratis)
+1. Buat project baru di [Supabase](https://supabase.com/).
+2. Buka **SQL Editor → New Query**, salin isi [`supabase/schema.sql`](supabase/schema.sql), lalu klik **Run** (membuat tabel `public.user_progress` beserta **Row Level Security** agar tiap user hanya bisa mengakses datanya sendiri).
+3. *(Opsional)* Aktifkan provider OAuth **GitHub** atau **Google** di **Authentication → Providers** (Email & Password aktif secara default).
+4. Ambil **Project URL** dan **anon public key** di **Project Settings → API**, lalu simpan di `.env.local`:
+
+```bash
+cp .env.example .env.local
+# Isi VITE_SUPABASE_URL dan VITE_SUPABASE_ANON_KEY
+```
+
+### 2. Deploy ke Vercel
+1. Import repositori `von-lubke/go-bebas` di [Vercel](https://vercel.com/).
+2. Framework Preset: **Vite** (`npm run build`, output `dist`).
+3. Tambahkan Environment Variables `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY`, lalu klik **Deploy**.
+4. Di Supabase Dashboard (**Authentication → URL Configuration**), masukkan domain Vercel kamu ke **Site URL** dan **Redirect URLs**.
+
+---
+
 ## CI/CD, Release & Keamanan Image (Trivy)
 
 ### 1. Continuous Integration ([`.github/workflows/docker-ci.yml`](.github/workflows/docker-ci.yml))

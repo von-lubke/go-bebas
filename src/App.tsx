@@ -1,22 +1,32 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import type { User } from '@supabase/supabase-js';
+import { Cloud, CloudOff, Loader2 } from 'lucide-react';
 import {
   ALL_LESSONS,
   getFirstIncompleteLesson,
   getLessonById,
 } from './data/curriculum';
+import { AuthModal, SyncStatus } from './components/AuthModal';
 import { CheatsheetView } from './components/CheatsheetView';
 import { LessonWorkspace } from './components/LessonWorkspace';
 import { PlaygroundView } from './components/PlaygroundView';
 import { RoadmapView } from './components/RoadmapView';
+import { isSupabaseConfigured, supabase } from './lib/supabase';
+import { fetchCloudProgress, upsertCloudProgress } from './utils/cloudProgress';
 import {
   DEFAULT_PROGRESS,
   loadProgress,
   markLessonCompleted,
+  mergeProgress,
   saveProgress,
   UserProgress,
 } from './utils/progressStore';
 
 type ActiveTab = 'roadmap' | 'workspace' | 'playground' | 'cheatsheet';
+
+const LESSON_XP_BY_ID: Record<string, number> = Object.fromEntries(
+  ALL_LESSONS.map((lesson) => [lesson.id, lesson.xp]),
+);
 
 export default function App() {
   const [progress, setProgress] = useState<UserProgress>(() => loadProgress());
@@ -34,6 +44,15 @@ export default function App() {
     null
   );
 
+  // Supabase auth & cloud sync state
+  const [user, setUser] = useState<User | null>(null);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle');
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const hydratedUserIdRef = useRef<string | null>(null);
+  const progressRef = useRef<UserProgress>(progress);
+  progressRef.current = progress;
+
   // Sync dark mode class on <html>
   useEffect(() => {
     const root = document.documentElement;
@@ -44,10 +63,88 @@ export default function App() {
     }
   }, [progress.theme]);
 
-  // Persist progress changes
+  // Persist progress changes to localStorage
   useEffect(() => {
     saveProgress(progress);
   }, [progress]);
+
+  // Hydrate & merge cloud progress on sign-in
+  const hydrateAndSyncUser = useCallback(async (signedInUser: User) => {
+    setSyncStatus('syncing');
+    setSyncError(null);
+    try {
+      const remote = await fetchCloudProgress(signedInUser.id);
+      const merged = mergeProgress(progressRef.current, remote, LESSON_XP_BY_ID);
+      hydratedUserIdRef.current = signedInUser.id;
+      setProgress(merged);
+      setActiveLessonId(merged.lastLessonId || ALL_LESSONS[0].id);
+      await upsertCloudProgress(signedInUser.id, merged);
+      setSyncStatus('synced');
+    } catch (err) {
+      hydratedUserIdRef.current = signedInUser.id;
+      setSyncStatus('error');
+      setSyncError(err instanceof Error ? err.message : 'Gagal menyinkronkan ke cloud.');
+    }
+  }, []);
+
+  // Listen to Supabase auth session
+  useEffect(() => {
+    if (!supabase) return;
+    let active = true;
+
+    supabase.auth.getSession().then(({ data }) => {
+      if (!active) return;
+      const currentUser = data.session?.user ?? null;
+      setUser(currentUser);
+      if (currentUser && hydratedUserIdRef.current !== currentUser.id) {
+        void hydrateAndSyncUser(currentUser);
+      }
+    });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!active) return;
+      const nextUser = session?.user ?? null;
+      setUser(nextUser);
+      if (nextUser) {
+        if (hydratedUserIdRef.current !== nextUser.id) {
+          void hydrateAndSyncUser(nextUser);
+        }
+      } else {
+        hydratedUserIdRef.current = null;
+        setSyncStatus('idle');
+        setSyncError(null);
+      }
+    });
+
+    return () => {
+      active = false;
+      listener.subscription.unsubscribe();
+    };
+  }, [hydrateAndSyncUser]);
+
+  // Debounced cloud sync on progress updates while logged in
+  useEffect(() => {
+    if (!supabase || !user || hydratedUserIdRef.current !== user.id) return;
+
+    const timer = window.setTimeout(async () => {
+      setSyncStatus('syncing');
+      setSyncError(null);
+      try {
+        await upsertCloudProgress(user.id, progress);
+        setSyncStatus('synced');
+      } catch (err) {
+        setSyncStatus('error');
+        setSyncError(err instanceof Error ? err.message : 'Gagal menyimpan ke cloud.');
+      }
+    }, 600);
+
+    return () => window.clearTimeout(timer);
+  }, [progress, user]);
+
+  const handleManualSync = useCallback(async () => {
+    if (!user) return;
+    await hydrateAndSyncUser(user);
+  }, [hydrateAndSyncUser, user]);
 
   const activeLesson = getLessonById(activeLessonId) ?? ALL_LESSONS[0];
 
@@ -100,6 +197,8 @@ export default function App() {
     { id: 'cheatsheet', label: 'Referensi' },
   ];
 
+  const userShortLabel = user?.email ? user.email.split('@')[0] : 'Akun';
+
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
       {/* Strict 3-Zone Top Navigation Bar */}
@@ -151,12 +250,36 @@ export default function App() {
             })}
           </nav>
 
-          {/* Zone 3: 1 Primary CTA */}
-          <div className="hidden sm:flex items-center shrink-0">
+          {/* Zone 3: Cloud Sync / Auth + Primary CTA */}
+          <div className="flex items-center gap-2 shrink-0">
+            {isSupabaseConfigured && (
+              <button
+                type="button"
+                onClick={() => setAuthModalOpen(true)}
+                title={user ? `Cloud Sync (${user.email})` : 'Masuk untuk simpan progres ke cloud'}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {user ? (
+                  syncStatus === 'syncing' ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-500" />
+                  ) : syncStatus === 'error' ? (
+                    <CloudOff className="w-3.5 h-3.5 text-rose-500" />
+                  ) : (
+                    <Cloud className="w-3.5 h-3.5 text-emerald-500" />
+                  )
+                ) : (
+                  <Cloud className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
+                )}
+                <span className="hidden md:inline max-w-[110px] truncate">
+                  {user ? userShortLabel : 'Masuk'}
+                </span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={handleContinueLearning}
-              className="px-4 py-1.5 text-xs font-semibold rounded-lg bg-sky-600 text-white hover:bg-sky-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="hidden sm:inline-flex px-4 py-1.5 text-xs font-semibold rounded-lg bg-sky-600 text-white hover:bg-sky-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               Lanjut Belajar
             </button>
@@ -203,6 +326,16 @@ export default function App() {
           <CheatsheetView onOpenInPlayground={handleOpenInPlayground} />
         )}
       </main>
+
+      <AuthModal
+        isOpen={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+        user={user}
+        syncStatus={syncStatus}
+        syncError={syncError}
+        onManualSync={handleManualSync}
+      />
     </div>
   );
 }
+
