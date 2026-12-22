@@ -1,0 +1,6 @@
+{
+  "name": "GoBebas — Belajar Go Interaktif Tanpa Limit",
+  "description": "Platform belajar bahasa pemrograman Go (Golang) interaktif langsung di browser bergaya Coddy tanpa batasan limit, dilengkapi editor kode, pengujian otomatis, dan playground.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
