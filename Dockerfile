@@ -11,6 +11,7 @@ RUN npm ci
 
 # Copy application source and build production bundle
 COPY index.html tsconfig.json vite.config.ts ./
+COPY public ./public
 COPY src ./src
 
 ARG VITE_SUPABASE_URL=""
