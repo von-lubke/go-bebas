@@ -46,7 +46,7 @@ export function PlaygroundView({ initialCode, initialStdin }: PlaygroundViewProp
         <div>
           <div className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider font-semibold gb-accent mb-1">
             <Terminal className="w-3.5 h-3.5" />
-            <span>Go Playground · Eksekusi Instan · Tanpa Batas</span>
+            <span>Go Playground · Eksekusi Instan di Browser</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-display font-bold gb-ink">
             Ruang Eksperimen Bebas

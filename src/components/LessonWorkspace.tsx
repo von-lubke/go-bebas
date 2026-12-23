@@ -292,7 +292,7 @@ export function LessonWorkspace({
               {revealedHints > 0 && (
                 <div className="rounded-xl border border-amber-500/30 bg-amber-500/8 p-4 space-y-2.5">
                   <div className="text-xs font-semibold" style={{ color: 'var(--gb-amber)' }}>
-                    Petunjuk (Gratis & Tanpa Limit)
+                    Petunjuk
                   </div>
                   <ol className="space-y-2 text-sm gb-secondary">
                     {codingLesson!.hints.slice(0, revealedHints).map((hint, idx) => (

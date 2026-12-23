@@ -168,6 +168,82 @@ export function GoCodeEditor({
       return;
     }
 
+    // Auto-close quotes & brackets: "", '', ``, (), [], {}
+    const AUTO_CLOSE_PAIRS: Record<string, string> = {
+      '"': '"',
+      "'": "'",
+      '`': '`',
+      '(': ')',
+      '[': ']',
+      '{': '}',
+    };
+    const CLOSING_CHARS = new Set(['"', "'", '`', ')', ']', '}']);
+
+    if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+      const start = ta.selectionStart;
+      const end = ta.selectionEnd;
+
+      // Smart Backspace: delete empty pair like "", (), {}, []
+      if (e.key === 'Backspace' && start === end && start > 0) {
+        const prevChar = value[start - 1];
+        const nextChar = value[start];
+        if (AUTO_CLOSE_PAIRS[prevChar] && AUTO_CLOSE_PAIRS[prevChar] === nextChar) {
+          e.preventDefault();
+          const next = value.slice(0, start - 1) + value.slice(start + 1);
+          onChange(next);
+          setCursorPos(start - 1);
+          window.requestAnimationFrame(() => {
+            ta.selectionStart = ta.selectionEnd = start - 1;
+          });
+          return;
+        }
+      }
+
+      // Skip over closing quote/bracket if already right in front of cursor
+      if (start === end && CLOSING_CHARS.has(e.key) && value[start] === e.key) {
+        // For quotes, only skip over if not escaped by backslash
+        if (value[start - 1] !== '\\') {
+          e.preventDefault();
+          setCursorPos(start + 1);
+          window.requestAnimationFrame(() => {
+            ta.selectionStart = ta.selectionEnd = start + 1;
+          });
+          return;
+        }
+      }
+
+      // Auto-insert matching closing quote/bracket (or wrap selected text)
+      const closeChar = AUTO_CLOSE_PAIRS[e.key];
+      if (closeChar) {
+        const isQuote = e.key === '"' || e.key === "'" || e.key === '`';
+        const prevChar = value[start - 1] ?? '';
+        const shouldSkipAutoClose = isQuote && (prevChar === '\\' || /[a-zA-Z0-9_]/.test(prevChar));
+
+        if (!shouldSkipAutoClose) {
+          e.preventDefault();
+          if (start !== end) {
+            // Wrap selected text
+            const selected = value.slice(start, end);
+            const next = value.slice(0, start) + e.key + selected + closeChar + value.slice(end);
+            onChange(next);
+            setCursorPos(end + 1);
+            window.requestAnimationFrame(() => {
+              ta.selectionStart = start + 1;
+              ta.selectionEnd = end + 1;
+            });
+          } else {
+            const next = value.slice(0, start) + e.key + closeChar + value.slice(end);
+            onChange(next);
+            setCursorPos(start + 1);
+            window.requestAnimationFrame(() => {
+              ta.selectionStart = ta.selectionEnd = start + 1;
+            });
+          }
+          return;
+        }
+      }
+    }
+
     // Tab -> insert 4 spaces cleanly when no suggestion is active
     if (e.key === 'Tab') {
       e.preventDefault();
