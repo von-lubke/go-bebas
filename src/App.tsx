@@ -11,6 +11,8 @@ import {
   Moon,
   Sun,
   Terminal,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import {
   ALL_LESSONS,
@@ -24,6 +26,11 @@ import { PlaygroundView } from './components/PlaygroundView';
 import { RoadmapView } from './components/RoadmapView';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
 import { fetchCloudProgress, upsertCloudProgress } from './utils/cloudProgress';
+import {
+  isSoundEnabled,
+  playSoundTogglePreview,
+  setSoundEnabled,
+} from './utils/soundEffects';
 import {
   DEFAULT_PROGRESS,
   loadProgress,
@@ -54,6 +61,7 @@ export default function App() {
   const [playgroundSeed, setPlaygroundSeed] = useState<{ code: string; stdin?: string } | null>(
     null
   );
+  const [soundEnabled, setSoundEnabledState] = useState<boolean>(() => isSoundEnabled());
 
   // Supabase auth & cloud sync state
   const [user, setUser] = useState<User | null>(null);
@@ -183,6 +191,17 @@ export default function App() {
     }));
   };
 
+  const handleToggleSound = () => {
+    setSoundEnabledState((prev) => {
+      const next = !prev;
+      setSoundEnabled(next);
+      if (next) {
+        playSoundTogglePreview();
+      }
+      return next;
+    });
+  };
+
   const handleResetProgress = () => {
     setProgress((prev) => ({
       ...DEFAULT_PROGRESS,
@@ -271,8 +290,19 @@ export default function App() {
             })}
           </nav>
 
-          {/* Global Controls: Theme Toggle + Cloud Sync + Primary CTA */}
+          {/* Global Controls: Sound Toggle + Theme Toggle + Cloud Sync + Primary CTA */}
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleToggleSound}
+              aria-pressed={soundEnabled}
+              aria-label={soundEnabled ? 'Matikan efek suara' : 'Aktifkan efek suara'}
+              title={soundEnabled ? 'Efek Suara: Aktif' : 'Efek Suara: Mati'}
+              className="p-2 rounded-lg border gb-border gb-surface gb-secondary hover:bg-[var(--gb-subtle)] transition-colors cursor-pointer shrink-0"
+            >
+              {soundEnabled ? <Volume2 className="w-3.5 h-3.5 gb-accent" /> : <VolumeX className="w-3.5 h-3.5" />}
+            </button>
+
             <button
               type="button"
               onClick={handleToggleTheme}

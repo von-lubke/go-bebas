@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
 import { QuizLesson } from '../data/types';
+import { launchCelebrationConfetti } from '../utils/confetti';
+import { playErrorSound, playSuccessSound } from '../utils/soundEffects';
 import { GoCodeBlock } from './FormattedProse';
 
 interface QuizWorkspaceProps {
@@ -20,10 +22,12 @@ export function QuizWorkspace({
 }: QuizWorkspaceProps) {
   const [selectedAnswers, setSelectedAnswers] = useState<Record<number, number>>({});
   const [submitted, setSubmitted] = useState(false);
+  const [submitSeq, setSubmitSeq] = useState(0);
 
   useEffect(() => {
     setSelectedAnswers({});
     setSubmitted(false);
+    setSubmitSeq(0);
   }, [lesson.id]);
 
   const totalQuestions = lesson.questions.length;
@@ -41,11 +45,16 @@ export function QuizWorkspace({
 
   const handleSubmit = () => {
     setSubmitted(true);
+    setSubmitSeq((s) => s + 1);
     const correct = lesson.questions.filter(
       (q, idx) => selectedAnswers[idx] === q.correctIndex
     ).length;
     if (correct === totalQuestions) {
       onComplete(lesson.id, lesson.xp);
+      launchCelebrationConfetti({ intensity: 'grand' });
+      playSuccessSound('grand');
+    } else {
+      playErrorSound();
     }
   };
 
@@ -170,12 +179,18 @@ export function QuizWorkspace({
               Terjawab: <strong className="text-slate-900 dark:text-white">{answeredCount}</strong> dari {totalQuestions} pertanyaan
             </span>
           ) : allCorrect ? (
-            <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400 font-medium">
+            <div
+              key={`quiz-pass-${submitSeq}`}
+              className="gb-pop-in flex items-center gap-2 text-emerald-700 dark:text-emerald-400 font-medium"
+            >
               <CheckCircle2 className="w-5 h-5 shrink-0" />
               <span>Luar biasa! Semua jawaban benar (+{lesson.xp} XP).</span>
             </div>
           ) : (
-            <div className="flex items-center gap-2 text-rose-700 dark:text-rose-400 font-medium">
+            <div
+              key={`quiz-fail-${submitSeq}`}
+              className="gb-shake flex items-center gap-2 text-rose-700 dark:text-rose-400 font-medium"
+            >
               <XCircle className="w-5 h-5 shrink-0" />
               <span>
                 Benar {correctCount} dari {totalQuestions}. Periksa penjelasan lalu coba lagi.

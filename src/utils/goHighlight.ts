@@ -135,9 +135,9 @@ export function highlightGoCode(code: string): HighlightToken[] {
 }
 
 export const HIGHLIGHT_CLASS: Record<HighlightKind, string> = {
-  comment: 'text-slate-500 italic',
+  comment: 'text-slate-500',
   string: 'text-emerald-300',
-  keyword: 'text-sky-400 font-medium',
+  keyword: 'text-sky-400',
   type: 'text-cyan-300',
   builtin: 'text-amber-300',
   number: 'text-orange-300',

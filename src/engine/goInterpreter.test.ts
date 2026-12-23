@@ -7,6 +7,19 @@ import { CHEATSHEET_ENTRIES, PLAYGROUND_TEMPLATES } from '../data/playgroundTemp
 import { calculateLevel, DEFAULT_PROGRESS, markLessonCompleted, mergeProgress } from '../utils/progressStore';
 import { getGoSuggestions, getInlineGhostText } from '../utils/goAutocomplete';
 import { getGoErrorHint } from '../utils/goDiagnostics';
+import {
+  clearConfetti,
+  createBurstParticles,
+  launchCelebrationConfetti,
+} from '../utils/confetti';
+import {
+  isSoundEnabled,
+  playErrorSound,
+  playSoundTogglePreview,
+  playSuccessSound,
+  resetAudioContextForTest,
+  setSoundEnabled,
+} from '../utils/soundEffects';
 
 test('Go interpreter: basic arithmetic, integer division, and printf formatting', () => {
   const code = `
@@ -200,6 +213,239 @@ test('Go diagnostics: returns actionable Indonesian fix hints for common errors'
 
   const loopHint = getGoErrorHint('Batas iterasi terlampaui (infinite loop)', 'for {}');
   assert.match(loopHint.title, /infinite loop/i);
+});
+
+test('Confetti engine: creates valid burst particles and safely handles non-DOM and reduced-motion environments', () => {
+  const particles = createBurstParticles(100, 200, 25, -Math.PI / 2, 0.6, 400, 800);
+  assert.equal(particles.length, 25);
+  for (const p of particles) {
+    assert.ok(Number.isFinite(p.vx) && Number.isFinite(p.vy));
+    assert.ok(p.vy < 0, 'Upward burst particles should have negative initial vertical velocity');
+    assert.ok(p.maxLife > 0);
+    assert.ok(p.color.startsWith('#'));
+  }
+
+  // Safe no-op without DOM
+  assert.doesNotThrow(() => launchCelebrationConfetti());
+  assert.doesNotThrow(() => clearConfetti());
+
+  const g = globalThis as unknown as { window?: unknown; document?: unknown };
+  const prevWindow = g.window;
+  const prevDocument = g.document;
+  try {
+    let appended = 0;
+    let rafScheduled = 0;
+    const fakeCanvas = {
+      id: '',
+      width: 0,
+      height: 0,
+      style: {} as Record<string, string>,
+      parentNode: null as null | { removeChild: (el: unknown) => void },
+      setAttribute: () => {},
+      getContext: () => ({
+        setTransform: () => {},
+        clearRect: () => {},
+        save: () => {},
+        restore: () => {},
+        translate: () => {},
+        rotate: () => {},
+        scale: () => {},
+        fillRect: () => {},
+        beginPath: () => {},
+        arc: () => {},
+        moveTo: () => {},
+        lineTo: () => {},
+        closePath: () => {},
+        fill: () => {},
+      }),
+    };
+
+    const children: unknown[] = [];
+    g.document = {
+      getElementById: () => null,
+      createElement: () => fakeCanvas,
+      body: {
+        contains: (el: unknown) => children.includes(el),
+        appendChild: (el: unknown) => {
+          appended++;
+          children.push(el);
+          fakeCanvas.parentNode = {
+            removeChild: (target: unknown) => {
+              const idx = children.indexOf(target);
+              if (idx >= 0) children.splice(idx, 1);
+            },
+          };
+        },
+      },
+    };
+
+    // Respects prefers-reduced-motion: reduce
+    g.window = {
+      innerWidth: 1280,
+      innerHeight: 800,
+      devicePixelRatio: 2,
+      matchMedia: () => ({ matches: true }),
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      requestAnimationFrame: () => {
+        rafScheduled++;
+        return 1;
+      },
+      cancelAnimationFrame: () => {},
+      setTimeout: () => 1,
+      clearTimeout: () => {},
+    };
+    launchCelebrationConfetti({ intensity: 'normal' });
+    assert.equal(appended, 0);
+    assert.equal(rafScheduled, 0);
+
+    // Launches when reduced motion is off
+    (g.window as { matchMedia: () => { matches: boolean } }).matchMedia = () => ({ matches: false });
+    launchCelebrationConfetti({ intensity: 'grand' });
+    assert.equal(appended, 1);
+    assert.equal(rafScheduled, 1);
+    clearConfetti();
+    assert.equal(children.length, 0);
+  } finally {
+    clearConfetti();
+    g.window = prevWindow;
+    g.document = prevDocument;
+  }
+});
+
+test('Sound effects: synthesizes pass/fail audio cues and respects mute preference', () => {
+  // Safe no-op without DOM/AudioContext
+  assert.equal(isSoundEnabled(), true);
+  assert.doesNotThrow(() => playSuccessSound('normal'));
+  assert.doesNotThrow(() => playSuccessSound('grand'));
+  assert.doesNotThrow(() => playErrorSound());
+  assert.doesNotThrow(() => playSoundTogglePreview());
+
+  const g = globalThis as unknown as { window?: unknown };
+  const prevWindow = g.window;
+
+  try {
+    const store = new Map<string, string>();
+    const startedOscs: Array<{ type: string; freq: number }> = [];
+    const startedNoise: number[] = [];
+
+    class MockAudioParam {
+      value = 0;
+      setValueAtTime(v: number) {
+        this.value = v;
+      }
+      linearRampToValueAtTime() {}
+      exponentialRampToValueAtTime() {}
+    }
+
+    class MockAudioNode {
+      connect() {
+        return this;
+      }
+    }
+
+    class MockAudioContext {
+      state = 'running';
+      currentTime = 1.0;
+      sampleRate = 44100;
+      destination = new MockAudioNode();
+      createGain() {
+        return Object.assign(new MockAudioNode(), { gain: new MockAudioParam() });
+      }
+      createDynamicsCompressor() {
+        return Object.assign(new MockAudioNode(), {
+          threshold: new MockAudioParam(),
+          knee: new MockAudioParam(),
+          ratio: new MockAudioParam(),
+          attack: new MockAudioParam(),
+          release: new MockAudioParam(),
+        });
+      }
+      createBiquadFilter() {
+        return Object.assign(new MockAudioNode(), {
+          type: 'lowpass',
+          frequency: new MockAudioParam(),
+          Q: new MockAudioParam(),
+        });
+      }
+      createOscillator() {
+        const osc = Object.assign(new MockAudioNode(), {
+          type: 'sine',
+          frequency: new MockAudioParam(),
+          start: () => {
+            startedOscs.push({ type: osc.type, freq: osc.frequency.value });
+          },
+          stop: () => {},
+        });
+        return osc;
+      }
+      createBuffer(_channels: number, length: number) {
+        const arr = new Float32Array(length);
+        return {
+          sampleRate: this.sampleRate,
+          getChannelData: () => arr,
+        };
+      }
+      createBufferSource() {
+        return Object.assign(new MockAudioNode(), {
+          buffer: null,
+          start: () => {
+            startedNoise.push(1);
+          },
+          stop: () => {},
+        });
+      }
+      resume() {
+        this.state = 'running';
+        return Promise.resolve();
+      }
+    }
+
+    g.window = {
+      AudioContext: MockAudioContext,
+      localStorage: {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => {
+          store.set(k, v);
+        },
+      },
+    };
+
+    resetAudioContextForTest();
+    assert.equal(isSoundEnabled(), true);
+
+    playSuccessSound('normal');
+    assert.equal(startedNoise.length, 1, 'Normal success sound should include subtle confetti air puff');
+    assert.ok(startedOscs.length >= 9, 'Normal success sound should schedule confetti pop + 4 chime notes');
+
+    const countBeforeGrand = startedOscs.length;
+    playSuccessSound('grand');
+    assert.ok(
+      startedOscs.length - countBeforeGrand > 9,
+      'Grand success sound should schedule extra fanfare and chord shimmer',
+    );
+
+    const countBeforeError = startedOscs.length;
+    playErrorSound();
+    assert.equal(startedOscs.length - countBeforeError, 4, 'Error sound should schedule 2 warm layered descending tones');
+
+    // Mute suppresses all playback
+    setSoundEnabled(false);
+    assert.equal(isSoundEnabled(), false);
+    const countWhenMuted = startedOscs.length;
+    playSuccessSound('grand');
+    playErrorSound();
+    playSoundTogglePreview();
+    assert.equal(startedOscs.length, countWhenMuted, 'No oscillators should start while muted');
+
+    setSoundEnabled(true);
+    assert.equal(isSoundEnabled(), true);
+    playSoundTogglePreview();
+    assert.equal(startedOscs.length - countWhenMuted, 2, 'Toggle preview plays a single gentle chime');
+  } finally {
+    resetAudioContextForTest();
+    g.window = prevWindow;
+  }
 });
 
 

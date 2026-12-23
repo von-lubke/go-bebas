@@ -117,6 +117,94 @@
   background: rgba(120, 117, 110, 0.52);
 }
 
+/* Auto-hide scrollbars inside dark output terminals; reveal on hover/focus/scroll */
+.gb-code-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.gb-code-scroll:hover,
+.gb-code-scroll:focus-within,
+.gb-code-scroll.is-scrolling {
+  scrollbar-color: rgba(148, 163, 184, 0.48) transparent;
+}
+.gb-code-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.gb-code-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.gb-code-scroll::-webkit-scrollbar-corner {
+  background: transparent;
+}
+.gb-code-scroll::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 9999px;
+}
+.gb-code-scroll:hover::-webkit-scrollbar-thumb,
+.gb-code-scroll:focus-within::-webkit-scrollbar-thumb,
+.gb-code-scroll.is-scrolling::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.45);
+}
+.gb-code-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 173, 216, 0.72);
+}
+
+/* Hide native scrollbar when paired with custom overlay scrollbars */
+.gb-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.gb-no-scrollbar::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+@keyframes gb-pop-in {
+  0% {
+    opacity: 0.7;
+    transform: scale(0.97);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.012);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes gb-shake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  18% {
+    transform: translateX(-5px);
+  }
+  36% {
+    transform: translateX(5px);
+  }
+  54% {
+    transform: translateX(-3px);
+  }
+  72% {
+    transform: translateX(3px);
+  }
+  88% {
+    transform: translateX(-1px);
+  }
+}
+
+.gb-pop-in {
+  animation: gb-pop-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.gb-shake {
+  animation: gb-shake 360ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
