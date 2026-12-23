@@ -178,7 +178,7 @@ export function QuizWorkspace({
             <div className="flex items-center gap-2 text-rose-700 dark:text-rose-400 font-medium">
               <XCircle className="w-5 h-5 shrink-0" />
               <span>
-                Benar {correctCount} dari {totalQuestions}. Periksa penjelasan lalu coba lagi tanpa batas!
+                Benar {correctCount} dari {totalQuestions}. Periksa penjelasan lalu coba lagi.
               </span>
             </div>
           )}

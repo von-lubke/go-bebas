@@ -8,7 +8,6 @@ import {
   Code2,
   Compass,
   HelpCircle,
-  Infinity as InfinityIcon,
   Play,
   RotateCcw,
   Search,
@@ -83,14 +82,14 @@ export function RoadmapView({
         <div className="lg:col-span-7 space-y-4">
           <div className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-wider font-semibold gb-accent">
             <BookOpen className="w-3.5 h-3.5" />
-            <span>Go Fundamentals · 09 Bab · 32 Materi · Tanpa Limit</span>
+            <span>Go Fundamentals · 09 Bab · 32 Materi</span>
           </div>
 
           <h1 className="text-3xl sm:text-[42px] font-display font-bold gb-ink leading-[1.12] text-balance">
-            Belajar Bahasa Go Interaktif, Langsung di Browser Tanpa Limit
+            Belajar Bahasa Go Interaktif, Langsung di Browser
           </h1>
           <p className="text-[15px] gb-secondary leading-relaxed max-w-2xl">
-            Materi ringkas terstruktur dari dasar hingga struct, pointer, interface, dan goroutine. Jalankan kode Go sepuasnya, uji jawaban otomatis, dan buka petunjuk atau solusi kapan saja tanpa batasan harian.
+            Materi ringkas terstruktur dari dasar hingga struct, pointer, interface, dan goroutine. Jalankan kode Go langsung di browser, uji jawaban otomatis, dan buka petunjuk atau solusi kapan saja.
           </p>
 
           <div className="pt-2 flex flex-wrap items-center gap-3">
@@ -180,13 +179,15 @@ export function RoadmapView({
 
             <div className="space-y-0.5">
               <div className="inline-flex items-center gap-1 text-[11px] gb-muted">
-                <InfinityIcon className="w-3.5 h-3.5" style={{ color: 'var(--gb-emerald)' }} />
-                <span>Akses</span>
+                <Trophy className="w-3.5 h-3.5" style={{ color: 'var(--gb-amber)' }} />
+                <span>Total XP</span>
               </div>
-              <div className="text-base font-display font-bold" style={{ color: 'var(--gb-emerald)' }}>
-                Bebas
+              <div className="text-base font-display font-bold gb-ink tabular-nums">
+                {xp} XP
               </div>
-              <div className="text-[11px] gb-muted">Tanpa limit</div>
+              <div className="text-[11px] font-mono gb-muted tabular-nums">
+                dari {TOTAL_COURSE_XP} XP
+              </div>
             </div>
           </div>
 
