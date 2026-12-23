@@ -124,15 +124,15 @@ export function AuthModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden"
+        className="w-full max-w-md rounded-2xl border gb-border gb-surface shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800">
+        <div className="flex items-center justify-between px-6 py-4 border-b gb-border">
           <div className="flex items-center gap-2">
-            <Cloud className="w-5 h-5 text-sky-600 dark:text-sky-400" />
+            <Cloud className="w-5 h-5 gb-accent" />
             <h2
               id="auth-modal-title"
-              className="text-base font-bold text-slate-900 dark:text-white"
+              className="text-base font-display font-bold gb-ink"
             >
               {user ? 'Akun & Sinkronisasi Cloud' : 'Simpan Progres ke Cloud'}
             </h2>
@@ -141,7 +141,7 @@ export function AuthModal({
             type="button"
             onClick={onClose}
             aria-label="Tutup modal"
-            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg gb-muted hover:text-[var(--gb-ink)] hover:bg-[var(--gb-subtle)] transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -306,7 +306,7 @@ export function AuthModal({
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-lg bg-sky-600 text-white hover:bg-sky-700 transition-colors cursor-pointer disabled:opacity-50"
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-lg gb-accent-bg transition-colors cursor-pointer disabled:opacity-50"
                 >
                   {loading ? (
                     <Loader2 className="w-4 h-4 animate-spin" />

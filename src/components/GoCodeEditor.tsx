@@ -215,30 +215,36 @@ export function GoCodeEditor({
   const activeSuggestion = ac && ac.items.length > 0 ? ac.items[acIndex] ?? ac.items[0] : null;
 
   return (
-    <div className="flex flex-col flex-1 min-h-0 rounded-xl border border-slate-800 bg-[#0B1120] overflow-hidden">
+    <div
+      className="flex flex-col flex-1 min-h-0 rounded-xl border overflow-hidden"
+      style={{ backgroundColor: 'var(--gb-code-bg)', borderColor: 'var(--gb-code-border)' }}
+    >
       {/* Editor Header */}
-      <div className="flex items-center justify-between gap-4 px-4 py-2.5 border-b border-slate-800/90 bg-slate-900/90 shrink-0">
+      <div
+        className="flex items-center justify-between gap-4 px-4 py-2 border-b shrink-0"
+        style={{ backgroundColor: 'var(--gb-code-header)', borderColor: 'var(--gb-code-border)' }}
+      >
         <div className="flex items-center gap-2 text-xs font-mono text-slate-300 min-w-0">
-          <span className="font-medium text-sky-400 truncate">{fileName}</span>
+          <span className="font-semibold truncate" style={{ color: '#00ADD8' }}>{fileName}</span>
           <span className="text-slate-600" aria-hidden="true">·</span>
           <span className="text-slate-400 tabular-nums whitespace-nowrap">
             {value.split('\n').length} baris
           </span>
         </div>
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-2.5 shrink-0">
           <button
             type="button"
             onClick={handleCopy}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-slate-300 hover:text-white rounded-md hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-slate-300 hover:text-white rounded-md hover:bg-slate-800/80 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+            {copied ? <Check className="w-3.5 h-3.5 text-teal-400" /> : <Copy className="w-3.5 h-3.5" />}
             <span>{copied ? 'Disalin' : 'Salin'}</span>
           </button>
           {onReset && (
             <button
               type="button"
               onClick={onReset}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-slate-300 hover:text-white rounded-md hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-slate-300 hover:text-white rounded-md hover:bg-slate-800/80 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset Kode</span>
@@ -253,7 +259,8 @@ export function GoCodeEditor({
         <div
           ref={gutterRef}
           aria-hidden="true"
-          className="w-12 py-4 pr-3 pl-2 text-right font-mono text-[13px] leading-6 text-slate-600 select-none overflow-hidden border-r border-slate-800/70 bg-slate-950/40 shrink-0 tabular-nums"
+          className="w-12 py-4 pr-3 pl-2 text-right font-mono text-[13px] leading-6 text-slate-600 select-none overflow-hidden border-r bg-black/25 shrink-0 tabular-nums"
+          style={{ borderColor: 'var(--gb-code-border)' }}
         >
           {Array.from({ length: lineCount }, (_, idx) => (
             <div key={idx}>{idx + 1}</div>
@@ -295,7 +302,7 @@ export function GoCodeEditor({
             autoCapitalize="off"
             autoComplete="off"
             autoCorrect="off"
-            className="relative z-10 w-full h-full resize-none bg-transparent p-4 font-mono [font-variant-ligatures:none] text-[13px] leading-6 text-transparent caret-sky-400 selection:bg-sky-500/30 whitespace-pre overflow-auto focus:outline-none"
+            className="relative z-10 w-full h-full resize-none bg-transparent p-4 font-mono [font-variant-ligatures:none] text-[13px] leading-6 text-transparent caret-[#00ADD8] selection:bg-[#00ADD8]/25 whitespace-pre overflow-auto focus:outline-none"
           />
         </div>
       </div>
@@ -303,12 +310,13 @@ export function GoCodeEditor({
       {/* Compact 1-Line Terminal Suggestion Bar */}
       <div
         aria-live="polite"
-        className="flex items-center justify-between gap-3 px-3.5 py-1.5 border-t border-slate-800/90 bg-slate-950/90 font-mono text-[11px] shrink-0 min-h-[32px]"
+        className="flex items-center justify-between gap-3 px-3.5 py-1.5 border-t font-mono text-[11px] shrink-0 min-h-[32px]"
+        style={{ backgroundColor: '#07090D', borderColor: 'var(--gb-code-border)' }}
       >
         {ac && ac.items.length > 0 ? (
           <>
             <div className="flex items-center gap-1.5 overflow-x-auto min-w-0">
-              <span className="text-sky-500 select-none shrink-0">&gt;</span>
+              <span className="select-none shrink-0" style={{ color: '#00ADD8' }}>&gt;</span>
               {ac.items.map((item, idx) => {
                 const selected = idx === acIndex;
                 return (
@@ -320,10 +328,19 @@ export function GoCodeEditor({
                       applySuggestion(item);
                     }}
                     onMouseEnter={() => setAcIndex(idx)}
-                    className={`px-1.5 py-0.5 rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    style={
                       selected
-                        ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40'
-                        : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/80 border border-transparent'
+                        ? {
+                            backgroundColor: 'rgba(0, 173, 216, 0.18)',
+                            color: '#38BDF8',
+                            borderColor: 'rgba(0, 173, 216, 0.45)',
+                          }
+                        : undefined
+                    }
+                    className={`px-1.5 py-0.5 rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer border ${
+                      selected
+                        ? ''
+                        : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/80 border-transparent'
                     }`}
                   >
                     {item.label}

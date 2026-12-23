@@ -1,6 +1,17 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
-import { Cloud, CloudOff, Loader2 } from 'lucide-react';
+import {
+  ArrowRight,
+  BookMarked,
+  BookOpen,
+  Cloud,
+  CloudOff,
+  Code2,
+  Loader2,
+  Moon,
+  Sun,
+  Terminal,
+} from 'lucide-react';
 import {
   ALL_LESSONS,
   getFirstIncompleteLesson,
@@ -190,85 +201,105 @@ export default function App() {
     setActiveTab('playground');
   };
 
-  const navItems: { id: ActiveTab; label: string }[] = [
-    { id: 'roadmap', label: 'Kurikulum' },
-    { id: 'workspace', label: 'Latihan' },
-    { id: 'playground', label: 'Playground' },
-    { id: 'cheatsheet', label: 'Referensi' },
+  const navItems: { id: ActiveTab; label: string; Icon: React.ComponentType<{ className?: string }> }[] = [
+    { id: 'roadmap', label: 'Kurikulum', Icon: BookOpen },
+    { id: 'workspace', label: 'Latihan', Icon: Code2 },
+    { id: 'playground', label: 'Playground', Icon: Terminal },
+    { id: 'cheatsheet', label: 'Referensi', Icon: BookMarked },
   ];
 
   const userShortLabel = user?.email ? user.email.split('@')[0] : 'Akun';
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-      {/* Strict 3-Zone Top Navigation Bar */}
-      <header className="sticky top-0 z-40 h-[57px] border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs">
-        <div className="h-full max-w-7xl mx-auto px-3 sm:px-6 flex items-center justify-between gap-2.5 sm:gap-8">
-          {/* Zone 1: Single-line Brand Wordmark */}
+    <div className="min-h-screen flex flex-col gb-canvas gb-ink">
+      {/* Global Sticky Editorial Header */}
+      <header className="sticky top-0 z-40 h-[57px] border-b gb-border gb-surface/95 backdrop-blur-xs">
+        <div className="h-full max-w-7xl mx-auto px-3 sm:px-6 flex items-center justify-between gap-2.5 sm:gap-6">
+          {/* Brand Wordmark matching favicon.svg */}
           <button
             type="button"
             onClick={() => setActiveTab('roadmap')}
-            className="inline-flex items-center gap-1.5 sm:gap-2 text-base sm:text-lg font-display font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-2 text-base sm:text-[17px] font-display font-bold tracking-tight gb-ink whitespace-nowrap shrink-0 cursor-pointer"
           >
             <svg
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
+              width="26"
+              height="26"
+              viewBox="0 0 64 64"
               fill="none"
               aria-hidden="true"
-              className="text-sky-600 dark:text-sky-400 shrink-0"
+              className="shrink-0"
             >
-              <rect x="2" y="4" width="20" height="16" rx="4" stroke="currentColor" strokeWidth="2" />
-              <path d="M7.5 10L10 12L7.5 14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-              <path d="M12.5 14H16.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+              <defs>
+                <linearGradient id="gb-header-grad" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#007D9C" />
+                  <stop offset="100%" stopColor="#00ADD8" />
+                </linearGradient>
+              </defs>
+              <rect x="4" y="4" width="56" height="56" rx="15" fill="url(#gb-header-grad)" />
+              <rect x="11" y="14" width="42" height="36" rx="8" fill="#0A0C10" fillOpacity="0.92" />
+              <rect x="15" y="19" width="6" height="2.6" rx="1.3" fill="#38BDF8" />
+              <path d="M19 29L27.5 34.5L19 40" stroke="#00ADD8" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M32 40H44" stroke="#F8FAFC" strokeWidth="4.2" strokeLinecap="round" />
             </svg>
             <span>GoBebas</span>
           </button>
 
-          {/* Zone 2: 4 Clean Single-Line Nav Links */}
+          {/* Navigation Links with Purposeful Icons */}
           <nav
             aria-label="Navigasi utama"
-            className="flex items-center gap-3 sm:gap-7"
+            className="flex items-center gap-3 sm:gap-6 h-full overflow-x-auto"
           >
-            {navItems.map((item) => {
-              const active = activeTab === item.id;
+            {navItems.map(({ id, label, Icon }) => {
+              const active = activeTab === id;
               return (
                 <button
-                  key={item.id}
+                  key={id}
                   type="button"
-                  onClick={() => setActiveTab(item.id)}
+                  onClick={() => setActiveTab(id)}
                   aria-current={active ? 'page' : undefined}
-                  className={`py-1 text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer border-b-2 ${
+                  style={active ? { borderBottomColor: 'var(--gb-accent)' } : undefined}
+                  className={`h-full inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer border-b-2 ${
                     active
-                      ? 'border-sky-600 dark:border-sky-400 text-slate-900 dark:text-white'
-                      : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                      ? 'gb-ink font-semibold'
+                      : 'border-transparent gb-muted hover:text-[var(--gb-ink)]'
                   }`}
                 >
-                  {item.label}
+                  <Icon className={`w-3.5 h-3.5 hidden sm:block ${active ? 'gb-accent' : ''}`} />
+                  <span>{label}</span>
                 </button>
               );
             })}
           </nav>
 
-          {/* Zone 3: Cloud Sync / Auth + Primary CTA */}
+          {/* Global Controls: Theme Toggle + Cloud Sync + Primary CTA */}
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleToggleTheme}
+              aria-label={progress.theme === 'dark' ? 'Aktifkan tema terang' : 'Aktifkan tema gelap'}
+              title={progress.theme === 'dark' ? 'Tema Terang (Warm Paper)' : 'Tema Gelap (Obsidian)'}
+              className="p-2 rounded-lg border gb-border gb-surface gb-secondary hover:bg-[var(--gb-subtle)] transition-colors cursor-pointer shrink-0"
+            >
+              {progress.theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+            </button>
+
             {isSupabaseConfigured && (
               <button
                 type="button"
                 onClick={() => setAuthModalOpen(true)}
                 title={user ? `Cloud Sync (${user.email})` : 'Masuk untuk simpan progres ke cloud'}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border gb-border gb-surface gb-secondary hover:bg-[var(--gb-subtle)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {user ? (
                   syncStatus === 'syncing' ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-500" />
+                    <Loader2 className="w-3.5 h-3.5 animate-spin gb-accent" />
                   ) : syncStatus === 'error' ? (
                     <CloudOff className="w-3.5 h-3.5 text-rose-500" />
                   ) : (
-                    <Cloud className="w-3.5 h-3.5 text-emerald-500" />
+                    <Cloud className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
                   )
                 ) : (
-                  <Cloud className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
+                  <Cloud className="w-3.5 h-3.5 gb-accent" />
                 )}
                 <span className="hidden md:inline max-w-[110px] truncate">
                   {user ? userShortLabel : 'Masuk'}
@@ -279,9 +310,10 @@ export default function App() {
             <button
               type="button"
               onClick={handleContinueLearning}
-              className="hidden sm:inline-flex px-4 py-1.5 text-xs font-semibold rounded-lg bg-sky-600 text-white hover:bg-sky-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg gb-accent-bg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              Lanjut Belajar
+              <span>Lanjut Belajar</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
