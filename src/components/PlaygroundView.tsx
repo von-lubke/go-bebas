@@ -99,7 +99,7 @@ export function PlaygroundView({ initialCode, initialStdin }: PlaygroundViewProp
 
       {/* Split Editor & Console */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        <div className="lg:col-span-7 flex flex-col min-h-[480px]">
+        <div className="lg:col-span-7 min-w-0 flex flex-col min-h-[480px]">
           <GoCodeEditor
             value={code}
             onChange={setCode}
@@ -115,7 +115,7 @@ export function PlaygroundView({ initialCode, initialStdin }: PlaygroundViewProp
           />
         </div>
 
-        <div className="lg:col-span-5 flex flex-col gap-4">
+        <div className="lg:col-span-5 min-w-0 flex flex-col gap-4">
           {/* Stdin Box */}
           <div className="rounded-xl border gb-border gb-surface p-4 flex flex-col">
             <div className="flex items-center justify-between mb-2">
@@ -177,7 +177,7 @@ export function PlaygroundView({ initialCode, initialStdin }: PlaygroundViewProp
               </div>
             </div>
 
-            <div className="flex-1 p-4 font-mono text-[13px] leading-6 overflow-auto whitespace-pre-wrap">
+            <div className="gb-code-scroll flex-1 p-4 font-mono text-[13px] leading-6 overflow-auto whitespace-pre-wrap break-words">
               {!result ? (
                 <span className="text-slate-500">
                   Tekan &ldquo;Jalankan Kode&rdquo; atau Ctrl+Enter untuk menjalankan program Go.

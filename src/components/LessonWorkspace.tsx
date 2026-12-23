@@ -28,6 +28,8 @@ import { CodingLesson, Lesson } from '../data/types';
 import { evaluateLessonCode, LessonEvaluationResult } from '../engine/evaluator';
 import { GoRunResult, runGoCode } from '../engine/interpreter';
 import { calculateLevel } from '../utils/progressStore';
+import { launchCelebrationConfetti } from '../utils/confetti';
+import { playErrorSound, playSuccessSound } from '../utils/soundEffects';
 import { extractImportedPackages } from '../utils/goAutocomplete';
 import { getGoErrorHint } from '../utils/goDiagnostics';
 import { FormattedProse, GoCodeBlock } from './FormattedProse';
@@ -65,6 +67,7 @@ export function LessonWorkspace({
   const [runResult, setRunResult] = useState<GoRunResult | null>(null);
   const [evalResult, setEvalResult] = useState<LessonEvaluationResult | null>(null);
   const [justEarnedXp, setJustEarnedXp] = useState<number>(0);
+  const [feedbackSeq, setFeedbackSeq] = useState<number>(0);
 
   const chapter = getChapterForLesson(lesson.id);
   const prevLesson = getPrevLesson(lesson.id);
@@ -83,6 +86,7 @@ export function LessonWorkspace({
     setRunResult(null);
     setEvalResult(null);
     setJustEarnedXp(0);
+    setFeedbackSeq(0);
     setConsoleTab('tests');
     setCustomStdin(lesson.kind !== 'quiz' ? lesson.defaultStdin ?? '' : '');
   }, [lesson.id, lesson.kind]);
@@ -99,10 +103,16 @@ export function LessonWorkspace({
     const evaluation = evaluateLessonCode(currentCode, codingLesson.testCases);
     setEvalResult(evaluation);
     setConsoleTab('tests');
+    setFeedbackSeq((s) => s + 1);
     if (evaluation.allPassed) {
       const wasCompleted = completedLessonIds.includes(codingLesson.id);
       onCompleteLesson(codingLesson.id, codingLesson.xp);
       setJustEarnedXp(wasCompleted ? 0 : codingLesson.xp);
+      const intensity = codingLesson.kind === 'challenge' || !nextLesson ? 'grand' : 'normal';
+      launchCelebrationConfetti({ intensity });
+      playSuccessSound(intensity);
+    } else {
+      playErrorSound();
     }
   };
 
@@ -194,7 +204,7 @@ export function LessonWorkspace({
       ) : (
         <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 overflow-y-auto lg:overflow-hidden">
           {/* Left Pane: Editorial Reading Pane */}
-          <div className="lg:col-span-5 lg:h-full lg:overflow-y-auto border-b lg:border-b-0 lg:border-r gb-border gb-surface p-5 sm:p-7 space-y-6">
+          <div className="lg:col-span-5 min-w-0 lg:h-full lg:overflow-y-auto border-b lg:border-b-0 lg:border-r gb-border gb-surface p-5 sm:p-7 space-y-6">
             {/* Header */}
             <div>
               <div className="flex items-center flex-wrap gap-2 font-mono text-xs gb-muted mb-2 tabular-nums">
@@ -330,14 +340,14 @@ export function LessonWorkspace({
           </div>
 
           {/* Right Pane: Code Editor + Action Bar + Console / Tests */}
-          <div className="lg:col-span-7 lg:h-full flex flex-col min-h-[640px] lg:min-h-0 p-4 gap-3 gb-subtle">
+          <div className="lg:col-span-7 min-w-0 lg:h-full flex flex-col min-h-[640px] lg:min-h-0 p-4 gap-3 gb-subtle">
             {/* Code Editor */}
             <GoCodeEditor
               value={currentCode}
               onChange={(next) => onCodeChange(codingLesson!.id, next)}
               onReset={handleResetCode}
               onShortcutRun={handleCheckAnswer}
-              minHeightClass="min-h-[260px]"
+              minHeightClass="min-h-[260px] lg:min-h-[160px]"
               autocompleteContext={{
                 chapterNumber: chapter?.number,
                 allowedPackages: extractImportedPackages(
@@ -375,7 +385,7 @@ export function LessonWorkspace({
             </div>
 
             {/* Bottom Console & Test Results Panel */}
-            <div className="h-[250px] lg:h-[265px] shrink-0 flex flex-col rounded-xl border gb-border gb-surface overflow-hidden">
+            <div className="h-[245px] lg:h-[225px] xl:h-[265px] shrink-0 flex flex-col rounded-xl border gb-border gb-surface overflow-hidden">
               {/* Tabs */}
               <div className="flex items-center justify-between gap-4 px-3 py-2 border-b gb-border gb-subtle shrink-0">
                 <div className="flex items-center gap-4" role="tablist">
@@ -453,8 +463,11 @@ export function LessonWorkspace({
                     </div>
                   ) : (
                     <div className="space-y-3">
-                      {evalResult.allPassed && (
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50/80 dark:bg-emerald-950/30">
+                      {evalResult.allPassed ? (
+                        <div
+                          key={`pass-${feedbackSeq}`}
+                          className="gb-pop-in flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50/80 dark:bg-emerald-950/30"
+                        >
                           <div className="flex items-center gap-2.5 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
                             <CheckCircle2 className="w-5 h-5 shrink-0" />
                             <span>
@@ -472,6 +485,16 @@ export function LessonWorkspace({
                               <ArrowRight className="w-3.5 h-3.5" />
                             </button>
                           )}
+                        </div>
+                      ) : (
+                        <div
+                          key={`fail-${feedbackSeq}`}
+                          className="gb-shake flex items-center gap-2.5 p-3 rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50/80 dark:bg-rose-950/30 text-xs sm:text-sm font-semibold text-rose-800 dark:text-rose-300"
+                        >
+                          <XCircle className="w-4 h-4 shrink-0" />
+                          <span>
+                            Belum semua tes lulus ({evalResult.passedCount}/{evalResult.totalCount}). Periksa detail di bawah lalu coba lagi!
+                          </span>
                         </div>
                       )}
 
@@ -516,24 +539,24 @@ export function LessonWorkspace({
                           )}
 
                           {r.error ? (
-                            <pre className="font-mono text-rose-700 dark:text-rose-300 whitespace-pre-wrap bg-white/80 dark:bg-slate-950/60 p-2.5 rounded border border-rose-200/70 dark:border-rose-900/60">
+                            <pre className="font-mono text-rose-700 dark:text-rose-300 whitespace-pre-wrap break-words bg-white/80 dark:bg-slate-950/60 p-2.5 rounded border border-rose-200/70 dark:border-rose-900/60">
                               {r.error}
                             </pre>
                           ) : !r.passed ? (
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                              <div>
+                              <div className="min-w-0">
                                 <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">
                                   Output Diharapkan
                                 </div>
-                                <pre className="font-mono p-2 rounded bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 whitespace-pre-wrap">
+                                <pre className="font-mono p-2 rounded bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 whitespace-pre-wrap break-words">
                                   {r.expectedOutput}
                                 </pre>
                               </div>
-                              <div>
+                              <div className="min-w-0">
                                 <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">
                                   Output Kamu
                                 </div>
-                                <pre className="font-mono p-2 rounded bg-white dark:bg-slate-950 border border-rose-200 dark:border-rose-900/60 text-rose-800 dark:text-rose-200 whitespace-pre-wrap">
+                                <pre className="font-mono p-2 rounded bg-white dark:bg-slate-950 border border-rose-200 dark:border-rose-900/60 text-rose-800 dark:text-rose-200 whitespace-pre-wrap break-words">
                                   {r.actualOutput || '(kosong)'}
                                 </pre>
                               </div>
@@ -545,7 +568,7 @@ export function LessonWorkspace({
                   )
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-12 gap-4 h-full">
-                    <div className="md:col-span-4 flex flex-col">
+                    <div className="md:col-span-4 min-w-0 flex flex-col">
                       <label
                         htmlFor="lesson-stdin"
                         className="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5"
@@ -560,7 +583,7 @@ export function LessonWorkspace({
                         className="flex-1 min-h-[100px] w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-2.5 font-mono text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-sky-500 resize-none"
                       />
                     </div>
-                    <div className="md:col-span-8 flex flex-col">
+                    <div className="md:col-span-8 min-w-0 flex flex-col">
                       <div className="flex items-center justify-between mb-1.5">
                         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-400">
                           <Terminal className="w-3.5 h-3.5" />
@@ -572,7 +595,7 @@ export function LessonWorkspace({
                           </span>
                         )}
                       </div>
-                      <div className="flex-1 min-h-[100px] rounded-lg border border-slate-800 bg-slate-950 p-3 font-mono text-xs leading-5 overflow-auto whitespace-pre-wrap">
+                      <div className="gb-code-scroll flex-1 min-h-[100px] rounded-lg border border-slate-800 bg-slate-950 p-3 font-mono text-xs leading-5 overflow-auto whitespace-pre-wrap break-words">
                         {!runResult ? (
                           <span className="text-slate-500">
                             Klik &ldquo;Jalankan&rdquo; untuk melihat output program di sini.
