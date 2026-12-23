@@ -5,7 +5,7 @@ import { evaluateLessonCode } from './evaluator';
 import { ALL_LESSONS } from '../data/curriculum';
 import { CHEATSHEET_ENTRIES, PLAYGROUND_TEMPLATES } from '../data/playgroundTemplates';
 import { calculateLevel, DEFAULT_PROGRESS, markLessonCompleted, mergeProgress } from '../utils/progressStore';
-import { getGoSuggestions } from '../utils/goAutocomplete';
+import { getGoSuggestions, getInlineGhostText } from '../utils/goAutocomplete';
 import { getGoErrorHint } from '../utils/goDiagnostics';
 
 test('Go interpreter: basic arithmetic, integer division, and printf formatting', () => {
@@ -163,16 +163,33 @@ test('Progress store: mergeProgress unions completed lessons, recalculates XP, a
   assert.equal(merged.theme, 'dark');
 });
 
-test('Go autocomplete: suggests package members, snippets, and local variables', () => {
-  const code1 = 'package main\nfunc main() {\n    fmt.Pr\n}';
-  const cursor1 = code1.indexOf('fmt.Pr') + 'fmt.Pr'.length;
-  const res1 = getGoSuggestions(code1, cursor1);
-  assert.ok(res1.items.some((i) => i.label === 'Println'));
-  assert.ok(res1.items.some((i) => i.label === 'Printf'));
+test('Go autocomplete: scopes suggestions by chapter, supports local vars and inline ghost text', () => {
+  // Bab 1 should suggest fmt.Println/Print, but NOT fmt.Scan (Bab 3) or fmt.Errorf (Bab 6)
+  const code1 = 'package main\nfunc main() {\n    fmt.\n}';
+  const cursor1 = code1.indexOf('fmt.') + 'fmt.'.length;
+  const bab1 = getGoSuggestions(code1, cursor1, false, { chapterNumber: 1 });
+  assert.ok(bab1.items.some((i) => i.label === 'Println'));
+  assert.ok(!bab1.items.some((i) => i.label === 'Scan'));
+  assert.ok(!bab1.items.some((i) => i.label === 'Errorf'));
 
+  // Bab 1 should NOT suggest goroutine/channel/interface keywords
+  const codeKw = 'package main\nfunc main() {\n    ch\n}';
+  const cursorKw = codeKw.indexOf('    ch') + '    ch'.length;
+  const bab1Kw = getGoSuggestions(codeKw, cursorKw, false, { chapterNumber: 1 });
+  assert.ok(!bab1Kw.items.some((i) => i.label === 'chan'));
+  const bab9Kw = getGoSuggestions(codeKw, cursorKw, false, { chapterNumber: 9 });
+  assert.ok(bab9Kw.items.some((i) => i.label === 'chan'));
+
+  // Inline ghost text suffix for fmt.Pr -> intln()
+  const codeGhost = 'package main\nfunc main() {\n    fmt.Pr\n}';
+  const cursorGhost = codeGhost.indexOf('fmt.Pr') + 'fmt.Pr'.length;
+  const resGhost = getGoSuggestions(codeGhost, cursorGhost, false, { chapterNumber: 1 });
+  assert.equal(getInlineGhostText(codeGhost, resGhost, 0), 'intln()');
+
+  // Local variable suggestion
   const code2 = 'package main\nfunc main() {\n    totalSkor := 100\n    tot\n}';
   const cursor2 = code2.indexOf('    tot') + '    tot'.length;
-  const res2 = getGoSuggestions(code2, cursor2);
+  const res2 = getGoSuggestions(code2, cursor2, false, { chapterNumber: 2 });
   assert.ok(res2.items.some((i) => i.label === 'totalSkor' && i.kind === 'var'));
 });
 

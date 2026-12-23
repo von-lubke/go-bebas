@@ -8,6 +8,17 @@ export interface GoSuggestion {
   kind: SuggestionKind;
   detail: string;
   doc: string;
+  /** Minimum chapter number (1-9) where this suggestion is introduced */
+  minChapter: number;
+}
+
+export interface AutocompleteContext {
+  /** Current curriculum chapter (1-9). Omit in Playground for full catalog. */
+  chapterNumber?: number;
+  /** Packages explicitly used by the lesson (always unlocked for that lesson). */
+  allowedPackages?: string[];
+  /** Optional short label for the terminal footer bar. */
+  scopeLabel?: string;
 }
 
 export interface AutocompleteResult {
@@ -23,154 +34,146 @@ const PACKAGE_MEMBERS: Record<string, GoSuggestion[]> = {
       insertText: 'Println()',
       cursorOffset: 8,
       kind: 'func',
-      detail: 'func(a ...any)',
-      doc: 'Cetak nilai diikuti baris baru.',
-    },
-    {
-      label: 'Printf',
-      insertText: 'Printf("%v\\n", )',
-      cursorOffset: 15,
-      kind: 'func',
-      detail: 'func(format string, a ...any)',
-      doc: 'Cetak teks dengan format verb (%s, %d, %.2f, %v).',
+      detail: 'fmt.Println(a ...any)',
+      doc: 'Cetak nilai diikuti baris baru',
+      minChapter: 1,
     },
     {
       label: 'Print',
       insertText: 'Print()',
       cursorOffset: 6,
       kind: 'func',
-      detail: 'func(a ...any)',
-      doc: 'Cetak nilai tanpa baris baru di akhir.',
+      detail: 'fmt.Print(a ...any)',
+      doc: 'Cetak tanpa baris baru',
+      minChapter: 1,
+    },
+    {
+      label: 'Printf',
+      insertText: 'Printf("%v\\n", )',
+      cursorOffset: 15,
+      kind: 'func',
+      detail: 'fmt.Printf(format, a...)',
+      doc: 'Cetak dengan format verb (%s, %d, %.2f)',
+      minChapter: 2,
     },
     {
       label: 'Sprintf',
       insertText: 'Sprintf("%v", )',
       cursorOffset: 14,
       kind: 'func',
-      detail: 'func(format string, a ...any) string',
-      doc: 'Format string dan kembalikan hasilnya sebagai string.',
+      detail: 'fmt.Sprintf(format, a...) string',
+      doc: 'Format string dan kembalikan string',
+      minChapter: 2,
     },
     {
       label: 'Scan',
       insertText: 'Scan(&)',
       cursorOffset: 6,
       kind: 'func',
-      detail: 'func(a ...any)',
-      doc: 'Baca input dari stdin dipisahkan spasi/baris baru.',
+      detail: 'fmt.Scan(&v)',
+      doc: 'Baca input dari stdin',
+      minChapter: 3,
     },
     {
       label: 'Scanln',
       insertText: 'Scanln(&)',
       cursorOffset: 8,
       kind: 'func',
-      detail: 'func(a ...any)',
-      doc: 'Baca input satu baris dari stdin.',
+      detail: 'fmt.Scanln(&v)',
+      doc: 'Baca input satu baris',
+      minChapter: 3,
     },
     {
       label: 'Scanf',
       insertText: 'Scanf("%s", &)',
       cursorOffset: 13,
       kind: 'func',
-      detail: 'func(format string, a ...any)',
-      doc: 'Baca input stdin sesuai format tertentu.',
+      detail: 'fmt.Scanf(format, &v)',
+      doc: 'Baca input stdin terformat',
+      minChapter: 3,
     },
     {
       label: 'Errorf',
       insertText: 'Errorf("")',
       cursorOffset: 8,
       kind: 'func',
-      detail: 'func(format string, a ...any) error',
-      doc: 'Buat nilai error baru dengan format string.',
+      detail: 'fmt.Errorf(format, a...) error',
+      doc: 'Buat error terformat',
+      minChapter: 6,
     },
   ],
   strings: [
     {
-      label: 'ToUpper',
-      insertText: 'ToUpper()',
-      cursorOffset: 8,
+      label: 'Fields',
+      insertText: 'Fields()',
+      cursorOffset: 7,
       kind: 'func',
-      detail: 'func(s string) string',
-      doc: 'Ubah semua huruf menjadi kapital.',
-    },
-    {
-      label: 'ToLower',
-      insertText: 'ToLower()',
-      cursorOffset: 8,
-      kind: 'func',
-      detail: 'func(s string) string',
-      doc: 'Ubah semua huruf menjadi huruf kecil.',
+      detail: 'strings.Fields(s) []string',
+      doc: 'Pecah kalimat menjadi slice kata',
+      minChapter: 7,
     },
     {
       label: 'Split',
       insertText: 'Split(, " ")',
       cursorOffset: 6,
       kind: 'func',
-      detail: 'func(s, sep string) []string',
-      doc: 'Pecah string menjadi slice berdasarkan pemisah.',
+      detail: 'strings.Split(s, sep) []string',
+      doc: 'Pecah string berdasarkan pemisah',
+      minChapter: 7,
     },
     {
       label: 'Join',
       insertText: 'Join(, ", ")',
       cursorOffset: 5,
       kind: 'func',
-      detail: 'func(elems []string, sep string) string',
-      doc: 'Gabungkan slice string dengan pemisah.',
+      detail: 'strings.Join(elems, sep) string',
+      doc: 'Gabungkan slice string',
+      minChapter: 7,
+    },
+    {
+      label: 'ToLower',
+      insertText: 'ToLower()',
+      cursorOffset: 8,
+      kind: 'func',
+      detail: 'strings.ToLower(s) string',
+      doc: 'Ubah ke huruf kecil',
+      minChapter: 7,
+    },
+    {
+      label: 'ToUpper',
+      insertText: 'ToUpper()',
+      cursorOffset: 8,
+      kind: 'func',
+      detail: 'strings.ToUpper(s) string',
+      doc: 'Ubah ke huruf kapital',
+      minChapter: 7,
     },
     {
       label: 'Contains',
       insertText: 'Contains(, "")',
       cursorOffset: 9,
       kind: 'func',
-      detail: 'func(s, substr string) bool',
-      doc: 'Periksa apakah string mengandung substring.',
-    },
-    {
-      label: 'Fields',
-      insertText: 'Fields()',
-      cursorOffset: 7,
-      kind: 'func',
-      detail: 'func(s string) []string',
-      doc: 'Pecah string berdasarkan whitespace menjadi kata-kata.',
+      detail: 'strings.Contains(s, sub) bool',
+      doc: 'Cek apakah mengandung substring',
+      minChapter: 7,
     },
     {
       label: 'TrimSpace',
       insertText: 'TrimSpace()',
       cursorOffset: 10,
       kind: 'func',
-      detail: 'func(s string) string',
-      doc: 'Hapus spasi/newline di awal dan akhir string.',
+      detail: 'strings.TrimSpace(s) string',
+      doc: 'Hapus spasi di awal & akhir',
+      minChapter: 7,
     },
     {
       label: 'ReplaceAll',
       insertText: 'ReplaceAll(, "", "")',
       cursorOffset: 11,
       kind: 'func',
-      detail: 'func(s, old, new string) string',
-      doc: 'Ganti semua kemunculan substring.',
-    },
-    {
-      label: 'HasPrefix',
-      insertText: 'HasPrefix(, "")',
-      cursorOffset: 10,
-      kind: 'func',
-      detail: 'func(s, prefix string) bool',
-      doc: 'Cek apakah string diawali prefix tertentu.',
-    },
-    {
-      label: 'HasSuffix',
-      insertText: 'HasSuffix(, "")',
-      cursorOffset: 10,
-      kind: 'func',
-      detail: 'func(s, suffix string) bool',
-      doc: 'Cek apakah string diakhiri suffix tertentu.',
-    },
-    {
-      label: 'Count',
-      insertText: 'Count(, "")',
-      cursorOffset: 6,
-      kind: 'func',
-      detail: 'func(s, substr string) int',
-      doc: 'Hitung jumlah kemunculan substring.',
+      detail: 'strings.ReplaceAll(s, old, new)',
+      doc: 'Ganti semua kemunculan substring',
+      minChapter: 7,
     },
   ],
   strconv: [
@@ -179,32 +182,18 @@ const PACKAGE_MEMBERS: Record<string, GoSuggestion[]> = {
       insertText: 'Itoa()',
       cursorOffset: 5,
       kind: 'func',
-      detail: 'func(i int) string',
-      doc: 'Konversi int menjadi string.',
+      detail: 'strconv.Itoa(i int) string',
+      doc: 'Konversi int ke string',
+      minChapter: 7,
     },
     {
       label: 'Atoi',
       insertText: 'Atoi()',
       cursorOffset: 5,
       kind: 'func',
-      detail: 'func(s string) (int, error)',
-      doc: 'Konversi string menjadi int.',
-    },
-    {
-      label: 'ParseFloat',
-      insertText: 'ParseFloat(, 64)',
-      cursorOffset: 11,
-      kind: 'func',
-      detail: 'func(s string, bitSize int) (float64, error)',
-      doc: 'Konversi string menjadi float64.',
-    },
-    {
-      label: 'FormatFloat',
-      insertText: 'FormatFloat(, \'f\', 2, 64)',
-      cursorOffset: 12,
-      kind: 'func',
-      detail: 'func(f float64, fmt byte, prec, bitSize int) string',
-      doc: 'Format angka float64 menjadi string.',
+      detail: 'strconv.Atoi(s) (int, error)',
+      doc: 'Konversi string ke int',
+      minChapter: 7,
     },
   ],
   math: [
@@ -213,71 +202,44 @@ const PACKAGE_MEMBERS: Record<string, GoSuggestion[]> = {
       insertText: 'Sqrt()',
       cursorOffset: 5,
       kind: 'func',
-      detail: 'func(x float64) float64',
-      doc: 'Akar kuadrat dari x.',
+      detail: 'math.Sqrt(x) float64',
+      doc: 'Akar kuadrat',
+      minChapter: 3,
     },
     {
       label: 'Pow',
       insertText: 'Pow(, )',
       cursorOffset: 4,
       kind: 'func',
-      detail: 'func(x, y float64) float64',
-      doc: 'Hitung x pangkat y.',
+      detail: 'math.Pow(x, y) float64',
+      doc: 'Pangkat x^y',
+      minChapter: 3,
     },
     {
       label: 'Abs',
       insertText: 'Abs()',
       cursorOffset: 4,
       kind: 'func',
-      detail: 'func(x float64) float64',
-      doc: 'Nilai absolut dari x.',
-    },
-    {
-      label: 'Max',
-      insertText: 'Max(, )',
-      cursorOffset: 4,
-      kind: 'func',
-      detail: 'func(x, y float64) float64',
-      doc: 'Nilai terbesar antara x dan y.',
-    },
-    {
-      label: 'Min',
-      insertText: 'Min(, )',
-      cursorOffset: 4,
-      kind: 'func',
-      detail: 'func(x, y float64) float64',
-      doc: 'Nilai terkecil antara x dan y.',
-    },
-    {
-      label: 'Floor',
-      insertText: 'Floor()',
-      cursorOffset: 6,
-      kind: 'func',
-      detail: 'func(x float64) float64',
-      doc: 'Pembulatan ke bawah.',
-    },
-    {
-      label: 'Ceil',
-      insertText: 'Ceil()',
-      cursorOffset: 5,
-      kind: 'func',
-      detail: 'func(x float64) float64',
-      doc: 'Pembulatan ke atas.',
+      detail: 'math.Abs(x) float64',
+      doc: 'Nilai absolut',
+      minChapter: 3,
     },
     {
       label: 'Round',
       insertText: 'Round()',
       cursorOffset: 6,
       kind: 'func',
-      detail: 'func(x float64) float64',
-      doc: 'Pembulatan ke bilangan bulat terdekat.',
+      detail: 'math.Round(x) float64',
+      doc: 'Pembulatan terdekat',
+      minChapter: 3,
     },
     {
       label: 'Pi',
       insertText: 'Pi',
       kind: 'var',
-      detail: 'const float64',
-      doc: 'Konstanta matematika π (3.14159...).',
+      detail: 'const math.Pi',
+      doc: 'Konstanta π',
+      minChapter: 3,
     },
   ],
   sort: [
@@ -286,24 +248,18 @@ const PACKAGE_MEMBERS: Record<string, GoSuggestion[]> = {
       insertText: 'Ints()',
       cursorOffset: 5,
       kind: 'func',
-      detail: 'func(x []int)',
-      doc: 'Urutkan slice []int secara menaik.',
+      detail: 'sort.Ints([]int)',
+      doc: 'Urutkan slice int',
+      minChapter: 7,
     },
     {
       label: 'Strings',
       insertText: 'Strings()',
       cursorOffset: 8,
       kind: 'func',
-      detail: 'func(x []string)',
-      doc: 'Urutkan slice []string secara alfabetis.',
-    },
-    {
-      label: 'Float64s',
-      insertText: 'Float64s()',
-      cursorOffset: 9,
-      kind: 'func',
-      detail: 'func(x []float64)',
-      doc: 'Urutkan slice []float64 secara menaik.',
+      detail: 'sort.Strings([]string)',
+      doc: 'Urutkan slice string',
+      minChapter: 7,
     },
   ],
   errors: [
@@ -312,8 +268,9 @@ const PACKAGE_MEMBERS: Record<string, GoSuggestion[]> = {
       insertText: 'New("")',
       cursorOffset: 5,
       kind: 'func',
-      detail: 'func(text string) error',
-      doc: 'Buat objek error baru dengan pesan teks.',
+      detail: 'errors.New(text) error',
+      doc: 'Buat error baru',
+      minChapter: 6,
     },
   ],
   time: [
@@ -322,111 +279,109 @@ const PACKAGE_MEMBERS: Record<string, GoSuggestion[]> = {
       insertText: 'Sleep(10 * time.Millisecond)',
       cursorOffset: 6,
       kind: 'func',
-      detail: 'func(d Duration)',
-      doc: 'Jeda eksekusi / jalankan goroutine kooperatif.',
+      detail: 'time.Sleep(d)',
+      doc: 'Jeda / jalankan goroutine',
+      minChapter: 9,
     },
     {
       label: 'Millisecond',
       insertText: 'Millisecond',
       kind: 'var',
-      detail: 'const Duration',
-      doc: 'Satuan 1 milidetik.',
+      detail: 'const time.Duration',
+      doc: '1 milidetik',
+      minChapter: 9,
     },
     {
       label: 'Second',
       insertText: 'Second',
       kind: 'var',
-      detail: 'const Duration',
-      doc: 'Satuan 1 detik.',
+      detail: 'const time.Duration',
+      doc: '1 detik',
+      minChapter: 9,
     },
   ],
 };
 
 const GLOBAL_SUGGESTIONS: GoSuggestion[] = [
-  // Packages
-  { label: 'fmt', insertText: 'fmt.', kind: 'pkg', detail: 'package "fmt"', doc: 'Format I/O (Println, Printf, Scan).' },
-  { label: 'strings', insertText: 'strings.', kind: 'pkg', detail: 'package "strings"', doc: 'Manipulasi string (Split, Join, ToUpper).' },
-  { label: 'strconv', insertText: 'strconv.', kind: 'pkg', detail: 'package "strconv"', doc: 'Konversi string <-> angka (Atoi, Itoa).' },
-  { label: 'math', insertText: 'math.', kind: 'pkg', detail: 'package "math"', doc: 'Fungsi matematika (Sqrt, Pow, Abs).' },
-  { label: 'sort', insertText: 'sort.', kind: 'pkg', detail: 'package "sort"', doc: 'Pengurutan slice (Ints, Strings).' },
-  { label: 'errors', insertText: 'errors.', kind: 'pkg', detail: 'package "errors"', doc: 'Pembuatan error baru (errors.New).' },
-  { label: 'time', insertText: 'time.', kind: 'pkg', detail: 'package "time"', doc: 'Durasi & Sleep untuk goroutine.' },
+  // Bab 1: Pengenalan Go
+  { label: 'fmt', insertText: 'fmt.', kind: 'pkg', detail: 'package "fmt"', doc: 'Format I/O', minChapter: 1 },
+  { label: 'package', insertText: 'package main', kind: 'kw', detail: 'package main', doc: 'Deklarasi package', minChapter: 1 },
+  { label: 'import', insertText: 'import "fmt"', kind: 'kw', detail: 'import "fmt"', doc: 'Impor package', minChapter: 1 },
+  { label: 'func', insertText: 'func ', kind: 'kw', detail: 'deklarasi fungsi', doc: 'Buat fungsi', minChapter: 1 },
 
-  // Smart snippets
-  {
-    label: 'fori',
-    insertText: 'for i := 0; i < n; i++ {\n    \n}',
-    cursorOffset: 29,
-    kind: 'snippet',
-    detail: 'for klasik',
-    doc: 'Snippet perulangan for i := 0; i < n; i++.',
-  },
-  {
-    label: 'forr',
-    insertText: 'for i, v := range items {\n    \n}',
-    cursorOffset: 30,
-    kind: 'snippet',
-    detail: 'for range',
-    doc: 'Snippet iterasi slice/map dengan for range.',
-  },
-  {
-    label: 'iferr',
-    insertText: 'if err != nil {\n    fmt.Println("Error:", err)\n    return\n}',
-    cursorOffset: 57,
-    kind: 'snippet',
-    detail: 'if err != nil',
-    doc: 'Snippet penanganan error idiomatik Go.',
-  },
-  {
-    label: 'func',
-    insertText: 'func nama() {\n    \n}',
-    cursorOffset: 5,
-    kind: 'kw',
-    detail: 'deklarasi fungsi',
-    doc: 'Buat fungsi baru di Go.',
-  },
+  // Bab 2: Variabel & Tipe Data
+  { label: 'var', insertText: 'var ', kind: 'kw', detail: 'variabel', doc: 'Deklarasi variabel', minChapter: 2 },
+  { label: 'const', insertText: 'const ', kind: 'kw', detail: 'konstanta', doc: 'Deklarasi konstanta', minChapter: 2 },
+  { label: 'string', insertText: 'string', kind: 'type', detail: 'tipe teks', doc: 'Tipe string', minChapter: 2 },
+  { label: 'int', insertText: 'int', kind: 'type', detail: 'bilangan bulat', doc: 'Tipe int', minChapter: 2 },
+  { label: 'float64', insertText: 'float64', kind: 'type', detail: 'desimal', doc: 'Tipe float64', minChapter: 2 },
+  { label: 'bool', insertText: 'bool', kind: 'type', detail: 'boolean', doc: 'true / false', minChapter: 2 },
+  { label: 'true', insertText: 'true', kind: 'kw', detail: 'bool', doc: 'Benar', minChapter: 2 },
+  { label: 'false', insertText: 'false', kind: 'kw', detail: 'bool', doc: 'Salah', minChapter: 2 },
 
-  // Builtins
-  { label: 'len', insertText: 'len()', cursorOffset: 4, kind: 'builtin', detail: 'func(v) int', doc: 'Panjang string, slice, array, atau map.' },
-  { label: 'append', insertText: 'append(, )', cursorOffset: 7, kind: 'builtin', detail: 'func(slice, elems...)', doc: 'Tambahkan elemen ke akhir slice.' },
-  { label: 'make', insertText: 'make()', cursorOffset: 5, kind: 'builtin', detail: 'func(Type, size...)', doc: 'Alokasi slice, map, atau channel.' },
-  { label: 'cap', insertText: 'cap()', cursorOffset: 4, kind: 'builtin', detail: 'func(v) int', doc: 'Kapasitas slice atau channel.' },
-  { label: 'delete', insertText: 'delete(, )', cursorOffset: 7, kind: 'builtin', detail: 'func(m, key)', doc: 'Hapus key tertentu dari map.' },
-  { label: 'close', insertText: 'close()', cursorOffset: 6, kind: 'builtin', detail: 'func(ch)', doc: 'Tutup channel agar range berhenti.' },
+  // Bab 3: Operator & Math
+  { label: 'math', insertText: 'math.', kind: 'pkg', detail: 'package "math"', doc: 'Fungsi matematika', minChapter: 3 },
 
-  // Keywords & Types
-  { label: 'for', insertText: 'for ', kind: 'kw', detail: 'keyword', doc: 'Perulangan di Go.' },
-  { label: 'range', insertText: 'range ', kind: 'kw', detail: 'keyword', doc: 'Iterasi elemen slice, array, map, atau channel.' },
-  { label: 'if', insertText: 'if  {\n    \n}', cursorOffset: 3, kind: 'kw', detail: 'keyword', doc: 'Percabangan kondisi.' },
-  { label: 'else', insertText: 'else {\n    \n}', cursorOffset: 11, kind: 'kw', detail: 'keyword', doc: 'Cabang alternatif if.' },
-  { label: 'switch', insertText: 'switch  {\ncase :\n    \ndefault:\n    \n}', cursorOffset: 7, kind: 'kw', detail: 'keyword', doc: 'Percabangan multi-kasus.' },
-  { label: 'return', insertText: 'return ', kind: 'kw', detail: 'keyword', doc: 'Kembalikan nilai dari fungsi.' },
-  { label: 'defer', insertText: 'defer ', kind: 'kw', detail: 'keyword', doc: 'Tunda eksekusi hingga fungsi selesai (LIFO).' },
-  { label: 'go', insertText: 'go ', kind: 'kw', detail: 'keyword', doc: 'Jalankan fungsi sebagai goroutine.' },
-  { label: 'var', insertText: 'var ', kind: 'kw', detail: 'keyword', doc: 'Deklarasi variabel eksplisit.' },
-  { label: 'const', insertText: 'const ', kind: 'kw', detail: 'keyword', doc: 'Deklarasi konstanta.' },
-  { label: 'type', insertText: 'type  struct {\n    \n}', cursorOffset: 5, kind: 'kw', detail: 'type struct', doc: 'Definisi tipe kustom / struct.' },
-  { label: 'struct', insertText: 'struct {\n    \n}', cursorOffset: 13, kind: 'kw', detail: 'keyword', doc: 'Tipe komposit kumpulan field.' },
-  { label: 'interface', insertText: 'interface {\n    \n}', cursorOffset: 16, kind: 'kw', detail: 'keyword', doc: 'Kontrak method (polimorfisme implisit).' },
-  { label: 'import', insertText: 'import "fmt"', kind: 'kw', detail: 'keyword', doc: 'Impor package standar Go.' },
-  { label: 'package', insertText: 'package main', kind: 'kw', detail: 'keyword', doc: 'Deklarasi nama package.' },
-  { label: 'map', insertText: 'map[string]int', cursorOffset: 4, kind: 'type', detail: 'map[K]V', doc: 'Koleksi pasangan key-value.' },
-  { label: 'chan', insertText: 'chan ', kind: 'type', detail: 'channel', doc: 'Tipe channel untuk komunikasi antar goroutine.' },
-  { label: 'string', insertText: 'string', kind: 'type', detail: 'tipe data', doc: 'Teks UTF-8.' },
-  { label: 'int', insertText: 'int', kind: 'type', detail: 'tipe data', doc: 'Bilangan bulat.' },
-  { label: 'float64', insertText: 'float64', kind: 'type', detail: 'tipe data', doc: 'Bilangan desimal presisi ganda.' },
-  { label: 'bool', insertText: 'bool', kind: 'type', detail: 'tipe data', doc: 'Nilai logika true atau false.' },
-  { label: 'error', insertText: 'error', kind: 'type', detail: 'tipe data', doc: 'Interface error bawaan Go.' },
-  { label: 'true', insertText: 'true', kind: 'kw', detail: 'bool', doc: 'Nilai boolean benar.' },
-  { label: 'false', insertText: 'false', kind: 'kw', detail: 'bool', doc: 'Nilai boolean salah.' },
-  { label: 'nil', insertText: 'nil', kind: 'kw', detail: 'zero value', doc: 'Nilai kosong untuk pointer, slice, map, error.' },
+  // Bab 4: Percabangan
+  { label: 'if', insertText: 'if  {\n    \n}', cursorOffset: 3, kind: 'kw', detail: 'kondisi if', doc: 'Percabangan if', minChapter: 4 },
+  { label: 'else', insertText: 'else {\n    \n}', cursorOffset: 11, kind: 'kw', detail: 'else', doc: 'Cabang alternatif', minChapter: 4 },
+  { label: 'switch', insertText: 'switch  {\ncase :\n    \ndefault:\n    \n}', cursorOffset: 7, kind: 'kw', detail: 'switch-case', doc: 'Percabangan multi-kasus', minChapter: 4 },
+  { label: 'case', insertText: 'case :', cursorOffset: 5, kind: 'kw', detail: 'case', doc: 'Kasus switch', minChapter: 4 },
+
+  // Bab 5: Perulangan
+  { label: 'for', insertText: 'for ', kind: 'kw', detail: 'loop', doc: 'Perulangan for', minChapter: 5 },
+  { label: 'fori', insertText: 'for i := 0; i < n; i++ {\n    \n}', cursorOffset: 29, kind: 'snippet', detail: 'for klasik', doc: 'Loop i := 0..n', minChapter: 5 },
+  { label: 'break', insertText: 'break', kind: 'kw', detail: 'keluar loop', doc: 'Hentikan loop', minChapter: 5 },
+  { label: 'continue', insertText: 'continue', kind: 'kw', detail: 'lanjut iterasi', doc: 'Lompati iterasi', minChapter: 5 },
+
+  // Bab 6: Fungsi, Error, Defer
+  { label: 'return', insertText: 'return ', kind: 'kw', detail: 'kembalikan nilai', doc: 'Return fungsi', minChapter: 6 },
+  { label: 'defer', insertText: 'defer ', kind: 'kw', detail: 'tunda eksekusi', doc: 'Jalankan di akhir fungsi', minChapter: 6 },
+  { label: 'error', insertText: 'error', kind: 'type', detail: 'tipe error', doc: 'Error bawaan Go', minChapter: 6 },
+  { label: 'nil', insertText: 'nil', kind: 'kw', detail: 'zero value', doc: 'Nilai kosong', minChapter: 6 },
+  { label: 'errors', insertText: 'errors.', kind: 'pkg', detail: 'package "errors"', doc: 'errors.New()', minChapter: 6 },
+  { label: 'iferr', insertText: 'if err != nil {\n    fmt.Println("Error:", err)\n    return\n}', cursorOffset: 57, kind: 'snippet', detail: 'cek error', doc: 'if err != nil', minChapter: 6 },
+
+  // Bab 7: Array, Slice, Map
+  { label: 'range', insertText: 'range ', kind: 'kw', detail: 'for range', doc: 'Iterasi slice/map', minChapter: 7 },
+  { label: 'forr', insertText: 'for i, v := range items {\n    \n}', cursorOffset: 30, kind: 'snippet', detail: 'for range', doc: 'Iterasi elemen', minChapter: 7 },
+  { label: 'len', insertText: 'len()', cursorOffset: 4, kind: 'builtin', detail: 'len(v) int', doc: 'Panjang koleksi/string', minChapter: 7 },
+  { label: 'append', insertText: 'append(, )', cursorOffset: 7, kind: 'builtin', detail: 'append(s, x)', doc: 'Tambah elemen slice', minChapter: 7 },
+  { label: 'make', insertText: 'make()', cursorOffset: 5, kind: 'builtin', detail: 'make(Type)', doc: 'Buat slice/map/chan', minChapter: 7 },
+  { label: 'cap', insertText: 'cap()', cursorOffset: 4, kind: 'builtin', detail: 'cap(v) int', doc: 'Kapasitas slice', minChapter: 7 },
+  { label: 'delete', insertText: 'delete(, )', cursorOffset: 7, kind: 'builtin', detail: 'delete(m, k)', doc: 'Hapus key map', minChapter: 7 },
+  { label: 'map', insertText: 'map[string]int', cursorOffset: 4, kind: 'type', detail: 'map[K]V', doc: 'Key-value map', minChapter: 7 },
+  { label: 'strings', insertText: 'strings.', kind: 'pkg', detail: 'package "strings"', doc: 'Manipulasi string', minChapter: 7 },
+  { label: 'strconv', insertText: 'strconv.', kind: 'pkg', detail: 'package "strconv"', doc: 'Konversi string <-> angka', minChapter: 7 },
+  { label: 'sort', insertText: 'sort.', kind: 'pkg', detail: 'package "sort"', doc: 'Urutkan slice', minChapter: 7 },
+
+  // Bab 8: Struct, Pointer & Method
+  { label: 'type', insertText: 'type  struct {\n    \n}', cursorOffset: 5, kind: 'kw', detail: 'type struct', doc: 'Definisi tipe/struct', minChapter: 8 },
+  { label: 'struct', insertText: 'struct {\n    \n}', cursorOffset: 13, kind: 'kw', detail: 'struct', doc: 'Tipe komposit field', minChapter: 8 },
+
+  // Bab 9: Interface & Konkurensi
+  { label: 'interface', insertText: 'interface {\n    \n}', cursorOffset: 16, kind: 'kw', detail: 'interface', doc: 'Kontrak method', minChapter: 9 },
+  { label: 'go', insertText: 'go ', kind: 'kw', detail: 'goroutine', doc: 'Jalankan goroutine', minChapter: 9 },
+  { label: 'chan', insertText: 'chan ', kind: 'type', detail: 'channel', doc: 'Channel goroutine', minChapter: 9 },
+  { label: 'close', insertText: 'close()', cursorOffset: 6, kind: 'builtin', detail: 'close(ch)', doc: 'Tutup channel', minChapter: 9 },
+  { label: 'time', insertText: 'time.', kind: 'pkg', detail: 'package "time"', doc: 'Sleep & durasi', minChapter: 9 },
 ];
+
+export function extractImportedPackages(code: string): string[] {
+  const pkgs = new Set<string>();
+  for (const match of code.matchAll(/"([a-z]+)"/g)) {
+    const pkg = match[1];
+    if (PACKAGE_MEMBERS[pkg]) {
+      pkgs.add(pkg);
+    }
+  }
+  return Array.from(pkgs);
+}
 
 function extractLocalSymbols(code: string): GoSuggestion[] {
   const seen = new Set<string>();
   const out: GoSuggestion[] = [];
 
-  // Functions: func myFunc(
   for (const match of code.matchAll(/\bfunc\s+(?:\([^)]*\)\s*)?([a-zA-Z_]\w*)\s*\(/g)) {
     const name = match[1];
     if (name !== 'main' && !seen.has(name)) {
@@ -436,13 +391,13 @@ function extractLocalSymbols(code: string): GoSuggestion[] {
         insertText: `${name}()`,
         cursorOffset: name.length + 1,
         kind: 'func',
-        detail: 'fungsi lokal',
-        doc: `Panggil fungsi ${name} yang didefinisikan di file ini.`,
+        detail: `${name}()`,
+        doc: 'Fungsi lokal',
+        minChapter: 1,
       });
     }
   }
 
-  // Types: type User struct
   for (const match of code.matchAll(/\btype\s+([a-zA-Z_]\w*)\b/g)) {
     const name = match[1];
     if (!seen.has(name)) {
@@ -451,13 +406,13 @@ function extractLocalSymbols(code: string): GoSuggestion[] {
         label: name,
         insertText: name,
         kind: 'type',
-        detail: 'tipe lokal',
-        doc: `Tipe kustom ${name} di file ini.`,
+        detail: `type ${name}`,
+        doc: 'Tipe lokal',
+        minChapter: 1,
       });
     }
   }
 
-  // Variables: x := ..., var x ...
   for (const match of code.matchAll(/\b([a-zA-Z_]\w*)\s*:=/g)) {
     const name = match[1];
     if (name !== '_' && !seen.has(name)) {
@@ -466,8 +421,9 @@ function extractLocalSymbols(code: string): GoSuggestion[] {
         label: name,
         insertText: name,
         kind: 'var',
-        detail: 'variabel lokal',
-        doc: `Variabel lokal '${name}'.`,
+        detail: name,
+        doc: 'Variabel lokal',
+        minChapter: 1,
       });
     }
   }
@@ -480,8 +436,9 @@ function extractLocalSymbols(code: string): GoSuggestion[] {
         label: name,
         insertText: name,
         kind: 'var',
-        detail: 'variabel/konstanta',
-        doc: `Identifier '${name}' di file ini.`,
+        detail: name,
+        doc: 'Variabel lokal',
+        minChapter: 1,
       });
     }
   }
@@ -493,6 +450,7 @@ export function getGoSuggestions(
   code: string,
   cursorPos: number,
   manualTrigger = false,
+  context?: AutocompleteContext,
 ): AutocompleteResult {
   const before = code.slice(0, cursorPos);
   const lastNewline = before.lastIndexOf('\n');
@@ -503,6 +461,13 @@ export function getGoSuggestions(
     return { items: [], replaceStart: cursorPos, replaceEnd: cursorPos };
   }
 
+  const maxChapter = context?.chapterNumber ?? 99;
+  const importedInCode = extractImportedPackages(code);
+  const unlockedPackages = new Set<string>([
+    ...importedInCode,
+    ...(context?.allowedPackages ?? []),
+  ]);
+
   // 1. Package member completion: e.g., "fmt." or "strings.To"
   const memberMatch = lineText.match(/([a-zA-Z_]\w*)\.([a-zA-Z_]\w*)?$/);
   if (memberMatch) {
@@ -511,14 +476,19 @@ export function getGoSuggestions(
     const members = PACKAGE_MEMBERS[pkg];
     if (members) {
       const replaceStart = cursorPos - (memberMatch[2]?.length ?? 0);
+      const isPkgExplicitlyUnlocked = unlockedPackages.has(pkg);
       const filtered = members
-        .filter((item) => item.label.toLowerCase().startsWith(prefix))
-        .slice(0, 8);
+        .filter(
+          (item) =>
+            (item.minChapter <= maxChapter || isPkgExplicitlyUnlocked) &&
+            item.label.toLowerCase().startsWith(prefix),
+        )
+        .slice(0, 5);
       return { items: filtered, replaceStart, replaceEnd: cursorPos };
     }
   }
 
-  // 2. General identifier / keyword / snippet completion
+  // 2. General identifier / keyword / snippet completion scoped to current chapter
   const wordMatch = lineText.match(/([a-zA-Z_]\w*)$/);
   const word = wordMatch ? wordMatch[1] : '';
 
@@ -534,6 +504,10 @@ export function getGoSuggestions(
   const seenLabels = new Set<string>();
   for (const item of [...localSymbols, ...GLOBAL_SUGGESTIONS]) {
     if (seenLabels.has(item.label)) continue;
+    const allowedByChapter = item.minChapter <= maxChapter;
+    const allowedByPkg = item.kind === 'pkg' && unlockedPackages.has(item.label);
+    if (!allowedByChapter && !allowedByPkg) continue;
+
     // Skip exact match of the word itself unless manually triggered
     if (!manualTrigger && item.label === word && item.insertText === word) continue;
     if (lower === '' || item.label.toLowerCase().startsWith(lower)) {
@@ -543,8 +517,28 @@ export function getGoSuggestions(
   }
 
   return {
-    items: combined.slice(0, 8),
+    items: combined.slice(0, 5),
     replaceStart,
     replaceEnd: cursorPos,
   };
+}
+
+/**
+ * Computes the dimmed inline ghost text (Fish/Zsh terminal style) for the active suggestion.
+ * Returns empty string if the suggestion is multi-line or doesn't start with the typed prefix.
+ */
+export function getInlineGhostText(
+  code: string,
+  ac: AutocompleteResult | null,
+  selectedIndex: number,
+): string {
+  if (!ac || ac.items.length === 0) return '';
+  const item = ac.items[selectedIndex] ?? ac.items[0];
+  if (!item || item.insertText.includes('\n')) return '';
+  const typed = code.slice(ac.replaceStart, ac.replaceEnd);
+  if (typed.length === 0) return item.insertText;
+  if (item.insertText.toLowerCase().startsWith(typed.toLowerCase())) {
+    return item.insertText.slice(typed.length);
+  }
+  return '';
 }

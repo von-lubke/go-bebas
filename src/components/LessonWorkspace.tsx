@@ -28,6 +28,7 @@ import { CodingLesson, Lesson } from '../data/types';
 import { evaluateLessonCode, LessonEvaluationResult } from '../engine/evaluator';
 import { GoRunResult, runGoCode } from '../engine/interpreter';
 import { calculateLevel } from '../utils/progressStore';
+import { extractImportedPackages } from '../utils/goAutocomplete';
 import { getGoErrorHint } from '../utils/goDiagnostics';
 import { FormattedProse, GoCodeBlock } from './FormattedProse';
 import { GoCodeEditor } from './GoCodeEditor';
@@ -341,6 +342,13 @@ export function LessonWorkspace({
               onReset={handleResetCode}
               onShortcutRun={handleCheckAnswer}
               minHeightClass="min-h-[260px]"
+              autocompleteContext={{
+                chapterNumber: chapter?.number,
+                allowedPackages: extractImportedPackages(
+                  `${codingLesson!.starterCode}\n${codingLesson!.solutionCode}`,
+                ),
+                scopeLabel: chapter ? `Bab ${chapter.number} · ${chapter.title}` : undefined,
+              }}
             />
 
             {/* Primary Action Bar */}
