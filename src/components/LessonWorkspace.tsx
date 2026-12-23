@@ -119,47 +119,51 @@ export function LessonWorkspace({
   };
 
   return (
-    <div className="flex flex-col h-[calc(100vh-57px)] min-h-[600px] bg-slate-50 dark:bg-slate-950">
+    <div className="flex flex-col h-[calc(100vh-57px)] min-h-[600px] gb-canvas">
       {/* Secondary Workspace Toolbar */}
-      <div className="flex items-center justify-between gap-4 px-4 sm:px-6 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0">
+      <div className="flex items-center justify-between gap-4 px-4 sm:px-6 py-2 border-b gb-border gb-surface shrink-0">
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
             aria-label="Buka daftar semua materi"
-            className="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg border gb-border gb-surface gb-ink hover:bg-[var(--gb-subtle)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <List className="w-3.5 h-3.5" />
+            <List className="w-3.5 h-3.5 gb-accent" />
             <span>Daftar Materi</span>
           </button>
 
-          <div className="hidden md:flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 truncate">
-            <span className="font-medium text-slate-800 dark:text-slate-200 truncate">
-              Bab {chapter?.number}: {chapter?.title}
+          <div className="hidden md:flex items-center gap-2 text-xs font-mono gb-muted truncate">
+            <span className="font-semibold gb-accent shrink-0">
+              BAB {String(chapter?.number ?? 1).padStart(2, '0')}
             </span>
             <span aria-hidden="true">/</span>
+            <span className="font-sans font-medium gb-ink truncate">
+              {chapter?.title}
+            </span>
+            <span aria-hidden="true">·</span>
             <span className="tabular-nums whitespace-nowrap">
-              {lesson.number} dari {ALL_LESSONS.length}
+              {lesson.number}/{ALL_LESSONS.length}
             </span>
           </div>
         </div>
 
         <div className="flex items-center gap-3 shrink-0">
-          <div className="hidden sm:flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
-            <span>Level {level}</span>
+          <div className="hidden sm:flex items-center gap-2 text-xs font-mono gb-muted tabular-nums whitespace-nowrap">
+            <span>Lv.{level}</span>
             <span aria-hidden="true">·</span>
-            <span className="font-semibold text-slate-900 dark:text-white">{xp} XP</span>
+            <span className="font-semibold gb-ink">{xp} XP</span>
             <span aria-hidden="true">·</span>
             <span>{completedLessonIds.length}/{ALL_LESSONS.length} selesai</span>
           </div>
 
-          <div className="flex items-center gap-1 border-l border-slate-200 dark:border-slate-800 pl-3">
+          <div className="flex items-center gap-1 border-l gb-border pl-3">
             <button
               type="button"
               onClick={() => prevLesson && onSelectLesson(prevLesson.id)}
               disabled={!prevLesson}
               aria-label="Materi sebelumnya"
-              className="p-1.5 rounded-md text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              className="p-1.5 rounded-md gb-secondary hover:bg-[var(--gb-subtle)] disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
@@ -168,17 +172,9 @@ export function LessonWorkspace({
               onClick={() => nextLesson && onSelectLesson(nextLesson.id)}
               disabled={!nextLesson}
               aria-label="Materi berikutnya"
-              className="p-1.5 rounded-md text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              className="p-1.5 rounded-md gb-secondary hover:bg-[var(--gb-subtle)] disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
             >
               <ArrowRight className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={onToggleTheme}
-              aria-label={theme === 'dark' ? 'Aktifkan tema terang' : 'Aktifkan tema gelap'}
-              className="p-1.5 rounded-md text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-            >
-              {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
           </div>
         </div>
@@ -197,12 +193,12 @@ export function LessonWorkspace({
         </div>
       ) : (
         <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 overflow-y-auto lg:overflow-hidden">
-          {/* Left Pane: Lesson Content, Task & Unlimited Hints */}
-          <div className="lg:col-span-5 lg:h-full lg:overflow-y-auto border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-5 sm:p-6 space-y-6">
+          {/* Left Pane: Editorial Reading Pane */}
+          <div className="lg:col-span-5 lg:h-full lg:overflow-y-auto border-b lg:border-b-0 lg:border-r gb-border gb-surface p-5 sm:p-7 space-y-6">
             {/* Header */}
             <div>
-              <div className="flex items-center flex-wrap gap-2 text-xs text-slate-500 dark:text-slate-400 mb-2 tabular-nums">
-                <span>Materi {lesson.number}</span>
+              <div className="flex items-center flex-wrap gap-2 font-mono text-xs gb-muted mb-2 tabular-nums">
+                <span className="gb-accent font-semibold">MATERI {String(lesson.number).padStart(2, '0')}</span>
                 <span aria-hidden="true">·</span>
                 <span>{lesson.kind === 'challenge' ? 'Tantangan Bab' : 'Latihan Kode'}</span>
                 <span aria-hidden="true">·</span>
@@ -212,14 +208,14 @@ export function LessonWorkspace({
                 {isCompleted && (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium">
+                    <span className="inline-flex items-center gap-1 font-semibold" style={{ color: 'var(--gb-emerald)' }}>
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       Selesai
                     </span>
                   </>
                 )}
               </div>
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white text-balance">
+              <h1 className="text-2xl font-display font-bold gb-ink text-balance">
                 {lesson.title}
               </h1>
             </div>
@@ -229,7 +225,7 @@ export function LessonWorkspace({
               {codingLesson!.sections.map((sec, idx) => (
                 <section key={idx} className="space-y-2.5">
                   {sec.heading && (
-                    <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+                    <h2 className="text-base font-display font-bold gb-ink">
                       {sec.heading}
                     </h2>
                   )}
@@ -241,16 +237,16 @@ export function LessonWorkspace({
               ))}
             </div>
 
-            {/* Task Instructions */}
-            <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-4 sm:p-5 space-y-3">
-              <div className="flex items-center gap-2 text-slate-900 dark:text-white">
-                <Code2 className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />
-                <h2 className="text-base font-semibold">Tugas: {codingLesson!.taskTitle}</h2>
+            {/* Task Instructions (Clean hairline section instead of heavy card) */}
+            <section className="pt-5 border-t gb-border space-y-3">
+              <div className="flex items-center gap-2 gb-ink">
+                <Code2 className="w-4 h-4 gb-accent shrink-0" />
+                <h2 className="text-base font-display font-bold">Tugas: {codingLesson!.taskTitle}</h2>
               </div>
-              <ol className="space-y-2.5 text-sm text-slate-700 dark:text-slate-300">
+              <ol className="space-y-2.5 text-sm gb-secondary">
                 {codingLesson!.taskSteps.map((step, idx) => (
                   <li key={idx} className="flex items-start gap-2.5 leading-relaxed">
-                    <span className="font-mono text-xs font-semibold text-sky-700 dark:text-sky-400 mt-1 tabular-nums shrink-0">
+                    <span className="font-mono text-xs font-bold gb-accent mt-1 tabular-nums shrink-0">
                       {idx + 1}.
                     </span>
                     <div className="flex-1 min-w-0">
@@ -262,7 +258,7 @@ export function LessonWorkspace({
             </section>
 
             {/* Unlimited Hints & Solution Controls */}
-            <div className="space-y-3 pt-1">
+            <div className="space-y-3 pt-2">
               <div className="flex flex-wrap items-center gap-2.5">
                 <button
                   type="button"
@@ -270,9 +266,9 @@ export function LessonWorkspace({
                     setRevealedHints((h) => Math.min(codingLesson!.hints.length, h + 1))
                   }
                   disabled={revealedHints >= codingLesson!.hints.length}
-                  className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium rounded-lg border gb-border gb-surface gb-ink hover:bg-[var(--gb-subtle)] disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <Lightbulb className="w-3.5 h-3.5 text-amber-500" />
+                  <Lightbulb className="w-3.5 h-3.5" style={{ color: 'var(--gb-amber)' }} />
                   <span>
                     {revealedHints === 0
                       ? 'Lihat Petunjuk'
@@ -285,23 +281,23 @@ export function LessonWorkspace({
                 <button
                   type="button"
                   onClick={() => setShowSolution((s) => !s)}
-                  className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium rounded-lg border gb-border gb-surface gb-ink hover:bg-[var(--gb-subtle)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <Eye className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
+                  <Eye className="w-3.5 h-3.5 gb-accent" />
                   <span>{showSolution ? 'Sembunyikan Solusi' : 'Lihat Solusi'}</span>
                   {showSolution ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                 </button>
               </div>
 
               {revealedHints > 0 && (
-                <div className="rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/20 p-4 space-y-2.5">
-                  <div className="text-xs font-semibold text-amber-800 dark:text-amber-300">
+                <div className="rounded-xl border border-amber-500/30 bg-amber-500/8 p-4 space-y-2.5">
+                  <div className="text-xs font-semibold" style={{ color: 'var(--gb-amber)' }}>
                     Petunjuk (Gratis & Tanpa Limit)
                   </div>
-                  <ol className="space-y-2 text-sm text-slate-700 dark:text-slate-300">
+                  <ol className="space-y-2 text-sm gb-secondary">
                     {codingLesson!.hints.slice(0, revealedHints).map((hint, idx) => (
                       <li key={idx} className="flex items-start gap-2.5 leading-relaxed">
-                        <span className="font-mono text-xs font-semibold text-amber-700 dark:text-amber-400 mt-1 tabular-nums shrink-0">
+                        <span className="font-mono text-xs font-semibold mt-1 tabular-nums shrink-0" style={{ color: 'var(--gb-amber)' }}>
                           {idx + 1}.
                         </span>
                         <div className="flex-1 min-w-0">
@@ -314,15 +310,15 @@ export function LessonWorkspace({
               )}
 
               {showSolution && (
-                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-4 space-y-2">
+                <div className="rounded-xl border gb-border gb-subtle p-4 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                    <span className="text-xs font-semibold gb-ink">
                       Referensi Solusi
                     </span>
                     <button
                       type="button"
                       onClick={handleApplySolution}
-                      className="px-3 py-1 text-xs font-medium rounded-md bg-sky-600 text-white hover:bg-sky-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      className="px-3 py-1 text-xs font-semibold rounded-md gb-accent-bg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       Terapkan ke Editor
                     </button>
@@ -334,7 +330,7 @@ export function LessonWorkspace({
           </div>
 
           {/* Right Pane: Code Editor + Action Bar + Console / Tests */}
-          <div className="lg:col-span-7 lg:h-full flex flex-col min-h-[640px] lg:min-h-0 p-4 gap-3 bg-slate-100/70 dark:bg-slate-950">
+          <div className="lg:col-span-7 lg:h-full flex flex-col min-h-[640px] lg:min-h-0 p-4 gap-3 gb-subtle">
             {/* Code Editor */}
             <GoCodeEditor
               value={currentCode}
@@ -353,24 +349,24 @@ export function LessonWorkspace({
 
             {/* Primary Action Bar */}
             <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
-              <div className="text-xs text-slate-500 dark:text-slate-400">
-                Pintasan: <kbd className="font-mono px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300">Ctrl</kbd> + <kbd className="font-mono px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300">Enter</kbd> untuk periksa jawaban · Eksekusi tanpa batas
+              <div className="text-xs gb-muted">
+                Pintasan: <kbd className="font-mono px-1.5 py-0.5 rounded gb-surface border gb-border gb-ink">Ctrl</kbd> + <kbd className="font-mono px-1.5 py-0.5 rounded gb-surface border gb-border gb-ink">Enter</kbd> untuk periksa jawaban
               </div>
 
               <div className="flex items-center gap-2.5 shrink-0">
                 <button
                   type="button"
                   onClick={handleRunFree}
-                  className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg border gb-border gb-surface gb-ink hover:opacity-85 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <Play className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+                  <Play className="w-4 h-4 gb-accent" />
                   <span>Jalankan</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={handleCheckAnswer}
-                  className="inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold rounded-lg bg-sky-600 text-white hover:bg-sky-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold rounded-lg gb-accent-bg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   <span>Periksa Jawaban</span>
@@ -379,19 +375,20 @@ export function LessonWorkspace({
             </div>
 
             {/* Bottom Console & Test Results Panel */}
-            <div className="h-[250px] lg:h-[265px] shrink-0 flex flex-col rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+            <div className="h-[250px] lg:h-[265px] shrink-0 flex flex-col rounded-xl border gb-border gb-surface overflow-hidden">
               {/* Tabs */}
-              <div className="flex items-center justify-between gap-4 px-3 py-2 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900 shrink-0">
-                <div className="flex items-center gap-1 p-0.5 rounded-lg bg-slate-200/70 dark:bg-slate-800" role="tablist">
+              <div className="flex items-center justify-between gap-4 px-3 py-2 border-b gb-border gb-subtle shrink-0">
+                <div className="flex items-center gap-4" role="tablist">
                   <button
                     type="button"
                     role="tab"
                     aria-selected={consoleTab === 'tests'}
                     onClick={() => setConsoleTab('tests')}
-                    className={`px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    style={consoleTab === 'tests' ? { borderBottomColor: 'var(--gb-accent)' } : undefined}
+                    className={`pb-1 text-xs font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       consoleTab === 'tests'
-                        ? 'bg-white dark:bg-slate-950 text-slate-900 dark:text-white shadow-xs'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                        ? 'gb-ink font-semibold'
+                        : 'border-transparent gb-muted hover:text-[var(--gb-ink)]'
                     }`}
                   >
                     Hasil Tes ({codingLesson!.testCases.length})
@@ -401,10 +398,11 @@ export function LessonWorkspace({
                     role="tab"
                     aria-selected={consoleTab === 'output'}
                     onClick={() => setConsoleTab('output')}
-                    className={`px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    style={consoleTab === 'output' ? { borderBottomColor: 'var(--gb-accent)' } : undefined}
+                    className={`pb-1 text-xs font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       consoleTab === 'output'
-                        ? 'bg-white dark:bg-slate-950 text-slate-900 dark:text-white shadow-xs'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                        ? 'gb-ink font-semibold'
+                        : 'border-transparent gb-muted hover:text-[var(--gb-ink)]'
                     }`}
                   >
                     Output & Input (Stdin)

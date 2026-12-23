@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Play, Terminal, Trash2 } from 'lucide-react';
+import { FileCode2, Play, Terminal, Trash2 } from 'lucide-react';
 import { PLAYGROUND_TEMPLATES } from '../data/playgroundTemplates';
 import { GoRunResult, runGoCode } from '../engine/interpreter';
 import { getGoErrorHint } from '../utils/goDiagnostics';
@@ -41,16 +41,17 @@ export function PlaygroundView({ initialCode, initialStdin }: PlaygroundViewProp
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-5">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-9 space-y-6">
+      <div className="pb-5 border-b gb-border flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <div className="text-xs font-medium text-sky-700 dark:text-sky-400 mb-1">
-            Go Playground · Eksekusi Instan di Browser · Tanpa Batas
+          <div className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider font-semibold gb-accent mb-1">
+            <Terminal className="w-3.5 h-3.5" />
+            <span>Go Playground · Eksekusi Instan · Tanpa Batas</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+          <h1 className="text-2xl sm:text-3xl font-display font-bold gb-ink">
             Ruang Eksperimen Bebas
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+          <p className="text-sm gb-secondary mt-1">
             Coba sintaks Go apapun, uji fungsi, slice, struct, hingga goroutine & channel secara bebas.
           </p>
         </div>
@@ -58,9 +59,9 @@ export function PlaygroundView({ initialCode, initialStdin }: PlaygroundViewProp
         <button
           type="button"
           onClick={handleRun}
-          className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-lg bg-sky-600 text-white hover:bg-sky-700 transition-colors whitespace-nowrap shrink-0 self-start md:self-auto cursor-pointer"
+          className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-lg gb-accent-bg transition-colors whitespace-nowrap shrink-0 self-start md:self-auto cursor-pointer"
         >
-          <Play className="w-4 h-4" />
+          <Play className="w-4 h-4 fill-current" />
           <span>Jalankan Kode</span>
         </button>
       </div>
@@ -74,13 +75,23 @@ export function PlaygroundView({ initialCode, initialStdin }: PlaygroundViewProp
               key={tpl.id}
               type="button"
               onClick={() => handleSelectTemplate(tpl.id)}
-              className={`px-3.5 py-2 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              style={
                 active
-                  ? 'border-sky-600 bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300'
-                  : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700'
+                  ? {
+                      backgroundColor: 'var(--gb-accent-soft)',
+                      color: 'var(--gb-accent)',
+                      borderColor: 'var(--gb-accent)',
+                    }
+                  : undefined
+              }
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                active
+                  ? 'font-semibold'
+                  : 'gb-border gb-surface gb-secondary hover:bg-[var(--gb-subtle)]'
               }`}
             >
-              {tpl.title}
+              <FileCode2 className="w-3.5 h-3.5 shrink-0" />
+              <span>{tpl.title}</span>
             </button>
           );
         })}
@@ -106,11 +117,11 @@ export function PlaygroundView({ initialCode, initialStdin }: PlaygroundViewProp
 
         <div className="lg:col-span-5 flex flex-col gap-4">
           {/* Stdin Box */}
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex flex-col">
+          <div className="rounded-xl border gb-border gb-surface p-4 flex flex-col">
             <div className="flex items-center justify-between mb-2">
               <label
                 htmlFor="playground-stdin"
-                className="text-xs font-semibold text-slate-700 dark:text-slate-300"
+                className="text-xs font-semibold gb-ink"
               >
                 Input (Stdin) untuk fmt.Scan
               </label>
@@ -118,7 +129,7 @@ export function PlaygroundView({ initialCode, initialStdin }: PlaygroundViewProp
                 <button
                   type="button"
                   onClick={() => setStdin('')}
-                  className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                  className="text-xs gb-muted hover:text-[var(--gb-ink)] cursor-pointer"
                 >
                   Bersihkan
                 </button>
@@ -130,15 +141,21 @@ export function PlaygroundView({ initialCode, initialStdin }: PlaygroundViewProp
               value={stdin}
               onChange={(e) => setStdin(e.target.value)}
               placeholder="Masukkan input jika program memakai fmt.Scan..."
-              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-2.5 font-mono text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-sky-500 resize-none"
+              className="w-full rounded-lg border gb-border gb-subtle p-2.5 font-mono text-xs gb-ink focus:outline-none focus:border-[var(--gb-accent)] resize-none"
             />
           </div>
 
           {/* Output Console */}
-          <div className="flex-1 min-h-[300px] rounded-xl border border-slate-800 bg-slate-950 flex flex-col overflow-hidden">
-            <div className="flex items-center justify-between px-4 py-2.5 border-b border-slate-800 bg-slate-900/90">
+          <div
+            className="flex-1 min-h-[300px] rounded-xl border flex flex-col overflow-hidden"
+            style={{ backgroundColor: 'var(--gb-code-bg)', borderColor: 'var(--gb-code-border)' }}
+          >
+            <div
+              className="flex items-center justify-between px-4 py-2 border-b"
+              style={{ backgroundColor: 'var(--gb-code-header)', borderColor: 'var(--gb-code-border)' }}
+            >
               <span className="inline-flex items-center gap-2 text-xs font-mono text-slate-300">
-                <Terminal className="w-3.5 h-3.5 text-sky-400" />
+                <Terminal className="w-3.5 h-3.5" style={{ color: '#00ADD8' }} />
                 <span>Output Terminal</span>
               </span>
               <div className="flex items-center gap-3">

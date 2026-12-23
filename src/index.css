@@ -7,19 +7,95 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
+:root {
+  --gb-canvas: #faf9f6;
+  --gb-surface: #ffffff;
+  --gb-subtle: #f2f0eb;
+  --gb-border: #e6e3dc;
+  --gb-border-strong: #d4d0c7;
+  --gb-ink: #141413;
+  --gb-ink-secondary: #4a4843;
+  --gb-ink-muted: #78756e;
+  --gb-accent: #007d9c;
+  --gb-accent-hover: #00647d;
+  --gb-accent-soft: rgba(0, 125, 156, 0.1);
+  --gb-emerald: #0f766e;
+  --gb-amber: #b45309;
+  --gb-rose: #be123c;
+  --gb-code-bg: #0a0c10;
+  --gb-code-header: #11141b;
+  --gb-code-border: #232830;
+}
+
+.dark {
+  --gb-canvas: #0d0f12;
+  --gb-surface: #14171c;
+  --gb-subtle: #1b1f26;
+  --gb-border: #232830;
+  --gb-border-strong: #323945;
+  --gb-ink: #f2f4f7;
+  --gb-ink-secondary: #b8c0cc;
+  --gb-ink-muted: #7d8796;
+  --gb-accent: #00add8;
+  --gb-accent-hover: #29c3e8;
+  --gb-accent-soft: rgba(0, 173, 216, 0.14);
+  --gb-emerald: #2dd4bf;
+  --gb-amber: #f59e0b;
+  --gb-rose: #fb7185;
+  --gb-code-bg: #080a0e;
+  --gb-code-header: #0f1218;
+  --gb-code-border: #232830;
+}
+
 @layer base {
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
+    background-color: var(--gb-canvas);
+    color: var(--gb-ink);
+  }
+
+  body {
+    background-color: var(--gb-canvas);
+    color: var(--gb-ink);
+    transition: background-color 180ms ease, color 180ms ease;
   }
 
   h1, h2, h3, .font-display {
     font-family: var(--font-display);
+    letter-spacing: -0.025em;
   }
 
   code, pre, .font-mono {
     font-family: var(--font-mono);
   }
+}
+
+/* Reusable semantic utilities for Editorial Go Workbench */
+.gb-canvas { background-color: var(--gb-canvas); }
+.gb-surface { background-color: var(--gb-surface); }
+.gb-subtle { background-color: var(--gb-subtle); }
+.gb-border { border-color: var(--gb-border); }
+.gb-border-strong { border-color: var(--gb-border-strong); }
+.gb-ink { color: var(--gb-ink); }
+.gb-secondary { color: var(--gb-ink-secondary); }
+.gb-muted { color: var(--gb-ink-muted); }
+.gb-accent { color: var(--gb-accent); }
+.gb-accent-bg {
+  background-color: var(--gb-accent);
+  color: #ffffff;
+}
+.gb-accent-bg:hover {
+  background-color: var(--gb-accent-hover);
+}
+
+.gb-lesson-row {
+  border-left: 2px solid transparent;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+.gb-lesson-row:hover {
+  background-color: var(--gb-subtle);
+  border-left-color: var(--gb-accent);
 }
 
 /* Custom subtle scrollbars for code editor & panels */
@@ -33,12 +109,12 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(100, 116, 139, 0.35);
+  background: rgba(120, 117, 110, 0.32);
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 116, 139, 0.55);
+  background: rgba(120, 117, 110, 0.52);
 }
 
 @media (prefers-reduced-motion: reduce) {

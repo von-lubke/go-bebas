@@ -56,9 +56,9 @@ export function QuizWorkspace({
 
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8">
-      <div className="mb-8">
-        <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mb-2 tabular-nums">
-          <span>Materi {lesson.number}</span>
+      <div className="mb-8 pb-5 border-b gb-border">
+        <div className="flex items-center gap-2 font-mono text-xs gb-muted mb-2 tabular-nums">
+          <span className="gb-accent font-semibold">MATERI {String(lesson.number).padStart(2, '0')}</span>
           <span aria-hidden="true">·</span>
           <span>Kuis Interaktif</span>
           <span aria-hidden="true">·</span>
@@ -66,14 +66,14 @@ export function QuizWorkspace({
           {isCompleted && (
             <>
               <span aria-hidden="true">·</span>
-              <span className="text-emerald-600 dark:text-emerald-400 font-medium">Selesai</span>
+              <span className="font-semibold" style={{ color: 'var(--gb-emerald)' }}>Selesai</span>
             </>
           )}
         </div>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white text-balance">
+        <h1 className="text-2xl sm:text-3xl font-display font-bold gb-ink text-balance">
           {lesson.title}
         </h1>
-        <p className="mt-2 text-[15px] text-slate-600 dark:text-slate-300 leading-relaxed">
+        <p className="mt-2 text-[15px] gb-secondary leading-relaxed">
           {lesson.intro}
         </p>
       </div>
@@ -87,13 +87,13 @@ export function QuizWorkspace({
           return (
             <section
               key={qIdx}
-              className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6"
+              className="rounded-xl border gb-border gb-surface p-5 sm:p-6"
             >
               <div className="flex items-baseline justify-between gap-4 mb-3">
-                <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+                <h2 className="text-base font-display font-bold gb-ink">
                   {qIdx + 1}. {q.prompt}
                 </h2>
-                <span className="text-xs text-slate-400 tabular-nums whitespace-nowrap shrink-0">
+                <span className="font-mono text-xs gb-muted tabular-nums whitespace-nowrap shrink-0">
                   {qIdx + 1}/{totalQuestions}
                 </span>
               </div>
@@ -107,16 +107,20 @@ export function QuizWorkspace({
                   const showWrong = submitted && isSelected && optIdx !== q.correctIndex;
 
                   let styleClass =
-                    'border-slate-200 dark:border-slate-700 hover:border-sky-400 dark:hover:border-sky-500 bg-slate-50/50 dark:bg-slate-950/40 text-slate-800 dark:text-slate-200';
+                    'gb-border hover:border-[var(--gb-accent)] gb-subtle gb-ink';
+                  let inlineStyle: React.CSSProperties | undefined;
                   if (showCorrect) {
                     styleClass =
-                      'border-emerald-500 bg-emerald-50/80 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200';
+                      'border-teal-600 dark:border-teal-400 bg-teal-500/10 text-teal-900 dark:text-teal-200';
                   } else if (showWrong) {
                     styleClass =
-                      'border-rose-500 bg-rose-50/80 dark:bg-rose-950/40 text-rose-900 dark:text-rose-200';
+                      'border-rose-500 bg-rose-500/10 text-rose-900 dark:text-rose-200';
                   } else if (isSelected) {
-                    styleClass =
-                      'border-sky-600 dark:border-sky-400 bg-sky-50/70 dark:bg-sky-950/40 text-slate-900 dark:text-white';
+                    styleClass = 'gb-ink font-semibold';
+                    inlineStyle = {
+                      borderColor: 'var(--gb-accent)',
+                      backgroundColor: 'var(--gb-accent-soft)',
+                    };
                   }
 
                   return (
@@ -125,12 +129,13 @@ export function QuizWorkspace({
                       type="button"
                       role="radio"
                       aria-checked={isSelected}
+                      style={inlineStyle}
                       onClick={() => handleSelect(qIdx, optIdx)}
                       className={`w-full text-left px-4 py-3 rounded-lg border text-sm transition-colors flex items-center justify-between gap-3 cursor-pointer ${styleClass}`}
                     >
                       <span className="font-mono whitespace-pre-wrap">{opt}</span>
                       {showCorrect && (
-                        <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-300 whitespace-nowrap shrink-0">
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 dark:text-teal-300 whitespace-nowrap shrink-0">
                           <CheckCircle2 className="w-4 h-4" />
                           Benar
                         </span>
@@ -147,8 +152,8 @@ export function QuizWorkspace({
               </div>
 
               {submitted && (isQuestionCorrect || isQuestionWrong) && (
-                <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 text-sm text-slate-600 dark:text-slate-300">
-                  <strong className="font-semibold text-slate-900 dark:text-white">Penjelasan: </strong>
+                <div className="mt-4 pt-3 border-t gb-border text-sm gb-secondary">
+                  <strong className="font-semibold gb-ink">Penjelasan: </strong>
                   {q.explanation}
                 </div>
               )}
@@ -196,7 +201,7 @@ export function QuizWorkspace({
               type="button"
               onClick={handleSubmit}
               disabled={answeredCount < totalQuestions}
-              className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-lg bg-sky-600 text-white hover:bg-sky-700 disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-lg gb-accent-bg disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <span>Periksa Kuis</span>
             </button>
