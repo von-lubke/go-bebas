@@ -186,7 +186,11 @@ export function PlaygroundView({ initialCode, initialStdin }: PlaygroundViewProp
                 <div className="space-y-3">
                   <div className="text-rose-400">{result.error}</div>
                   {(() => {
-                    const hint = getGoErrorHint(result.error, code);
+                    const hint = getGoErrorHint({
+                      error: result.error,
+                      errorCode: result.errorCode,
+                      errorMeta: result.errorMeta,
+                    });
                     return (
                       <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 font-sans text-xs text-amber-200 space-y-1.5">
                         <div className="font-semibold text-amber-300">

@@ -5,7 +5,7 @@ export const CHAPTERS_PART_1: Chapter[] = [
     id: 'bab-1',
     number: 1,
     title: 'Pengenalan Go',
-    subtitle: 'Pahami struktur dasar program Go dan cara mencetak output ke layar.',
+    subtitle: 'Kenali bentuk dasar program Go dan cara menampilkan teks ke layar.',
     lessons: [
       {
         id: 'go-01-halo',
@@ -18,8 +18,8 @@ export const CHAPTERS_PART_1: Chapter[] = [
         estimatedMinutes: 3,
         sections: [
           {
-            heading: 'Selamat Datang di Bahasa Go',
-            body: 'Go (atau Golang) adalah bahasa pemrograman modern yang cepat, ringkas, dan sangat populer untuk backend, microservices, dan cloud. Setiap program Go yang bisa dijalankan dimulai dari `package main` dan fungsi `func main()`.',
+            heading: 'Apa itu Go?',
+            body: 'Go (sering disebut Golang) adalah bahasa pemrograman untuk memberi perintah ke komputer. Banyak developer memakai Go untuk membuat server aplikasi karena programnya cepat dan kodenya mudah dibaca.\n\nAnggap saja program seperti buku resep. Komputer membaca instruksimu dari atas ke bawah. Setiap program Go yang bisa dijalankan langsung membutuhkan `package main` sebagai penanda program utama, dan fungsi `func main()` sebagai titik awal tempat Go mulai membaca instruksi.',
             codeExample: `package main
 
 import "fmt"
@@ -30,15 +30,15 @@ func main() {
             codeCaption: 'Program Go paling dasar',
           },
           {
-            heading: 'Fungsi fmt.Println',
-            body: 'Package `fmt` (singkatan dari format) menyediakan fungsi `fmt.Println(...)` untuk mencetak teks ke layar dan otomatis menambahkan baris baru di akhirnya. Pastikan teks dibungkus tanda kutip ganda `"..."`.',
+            heading: 'Mengenal import dan fmt.Println',
+            body: 'Baris `import "fmt"` artinya kamu mengambil kotak alat bawaan Go bernama `fmt` (singkatan dari format). Kotak alat ini berisi fungsi untuk urusan menampilkan dan membaca teks.\n\nSalah satu fungsinya adalah `fmt.Println(...)`. Fungsi ini mencetak teks ke layar lalu langsung pindah ke baris baru di bawahnya. Setiap teks di Go wajib dibungkus tanda kutip ganda `"..."`.',
           },
         ],
         taskTitle: 'Cetak sapaan pertamamu',
         taskSteps: [
-          'Lengkapi fungsi `main()` di editor sebelah kanan.',
-          'Gunakan `fmt.Println` untuk mencetak teks persis: `Halo, Go!`',
-          'Klik tombol **Periksa Jawaban** untuk menguji hasilnya.',
+          'Lengkapi bagian di dalam `func main()` pada editor sebelah kanan.',
+          'Gunakan `fmt.Println` untuk mencetak teks persis seperti ini: `Halo, Go!`',
+          'Klik tombol **Periksa Jawaban** untuk menguji kodemu.',
         ],
         starterCode: `package main
 
@@ -56,8 +56,8 @@ func main() {
     fmt.Println("Halo, Go!")
 }`,
         hints: [
-          'Gunakan fungsi `fmt.Println("...")` di dalam blok `func main()`.',
-          'Perhatikan huruf besar dan tanda baca: `"Halo, Go!"` (huruf H dan G kapital, diikuti koma dan tanda seru).',
+          'Tulis perintah `fmt.Println("...")` di dalam tanda kurung kurawal `{ }` milik `func main()`.',
+          'Periksa huruf besar dan tanda bacanya: `"Halo, Go!"` (huruf H dan G kapital, diikuti koma, spasi, dan tanda seru).',
           'Baris lengkapnya: `fmt.Println("Halo, Go!")`',
         ],
         testCases: [
@@ -73,14 +73,14 @@ func main() {
         number: 2,
         chapterId: 'bab-1',
         title: 'Komentar & Beberapa Baris Output',
-        summary: 'Pelajari perbedaan fmt.Print dan fmt.Println serta cara menulis komentar.',
+        summary: 'Bedakan fmt.Print dan fmt.Println, lalu belajar menulis catatan di kode.',
         kind: 'lesson',
         xp: 15,
         estimatedMinutes: 4,
         sections: [
           {
-            heading: 'Komentar di Go',
-            body: 'Komentar adalah catatan untuk manusia yang diabaikan oleh komputer saat program berjalan. Gunakan `//` untuk komentar satu baris dan `/* ... */` untuk komentar beberapa baris.',
+            heading: 'Komentar sebagai catatan untuk manusia',
+            body: 'Saat kodemu makin panjang, kamu perlu meninggalkan catatan agar mudah diingat nanti. Di Go, catatan ini disebut **komentar**.\n\nKomputer selalu melewati komentar saat menjalankan program. Pakai `//` untuk komentar satu baris. Pakai `/* ... */` untuk komentar yang panjangnya lebih dari satu baris.',
             codeExample: `// Ini komentar satu baris
 /* Ini komentar
    lebih dari satu baris */
@@ -88,8 +88,8 @@ fmt.Println("Baris 1")
 fmt.Println("Baris 2")`,
           },
           {
-            heading: 'fmt.Print vs fmt.Println',
-            body: '`fmt.Println` selalu berpindah ke baris baru setelah mencetak, sedangkan `fmt.Print` menyambung output pada baris yang sama.',
+            heading: 'Bedanya fmt.Print dan fmt.Println',
+            body: 'Output adalah hasil yang dicetak program ke layar. `fmt.Println` bekerja seperti menekan tombol Enter setelah mengetik teks, sehingga output berikutnya muncul di baris baru.\n\nSebaliknya, `fmt.Print` tidak pindah baris. Output berikutnya langsung menyambung di sebelah kanannya pada baris yang sama.',
             codeExample: `fmt.Print("Belajar ")
 fmt.Println("Go")
 // Output: Belajar Go`,
@@ -120,8 +120,8 @@ func main() {
     fmt.Println("Status: Siap Ngoding")
 }`,
         hints: [
-          'Kamu cukup menambahkan dua pemanggilan `fmt.Println(...)` lagi di bawah baris pertama.',
-          'Pastikan teksnya persis: `"Bahasa: Go"` dan `"Status: Siap Ngoding"`.',
+          'Tambahkan dua baris `fmt.Println(...)` lagi tepat di bawah baris pertama.',
+          'Pastikan teks dan huruf besarnya persis: `"Bahasa: Go"` dan `"Status: Siap Ngoding"`.',
         ],
         testCases: [
           {
@@ -140,16 +140,16 @@ func main() {
         kind: 'quiz',
         xp: 20,
         estimatedMinutes: 3,
-        intro: 'Sebelum lanjut ke variabel, jawab 3 pertanyaan singkat ini untuk memastikan fondasi Go kamu kuat.',
+        intro: 'Jawab 3 pertanyaan singkat ini sebelum lanjut ke materi variabel.',
         questions: [
           {
-            prompt: 'Fungsi apa yang menjadi titik awal eksekusi setiap program Go?',
+            prompt: 'Fungsi apa yang menjadi titik awal saat program Go mulai berjalan?',
             options: ['func start()', 'func main()', 'func run()', 'func init()'],
             correctIndex: 1,
-            explanation: 'Setiap program Go yang dapat dijalankan (executable) harus berada di package main dan dimulai dari func main().',
+            explanation: 'Setiap program Go yang bisa dijalankan langsung harus berada di dalam package main. Komputer selalu mulai menjalankan kode dari func main().',
           },
           {
-            prompt: 'Apa output dari potongan kode berikut?',
+            prompt: 'Apa hasil output dari potongan kode berikut?',
             codeSnippet: `fmt.Print("Go")
 fmt.Print("Lang")
 fmt.Println("!")`,
@@ -160,13 +160,13 @@ fmt.Println("!")`,
               'Error saat kompilasi',
             ],
             correctIndex: 2,
-            explanation: 'fmt.Print tidak menambahkan spasi otomatis antar string maupun baris baru, sehingga ketiganya bergabung menjadi "GoLang!".',
+            explanation: 'fmt.Print tidak menambah spasi maupun baris baru secara otomatis. Jadi ketiga teks itu langsung menyambung menjadi "GoLang!".',
           },
           {
-            prompt: 'Manakah penulisan komentar satu baris yang benar di Go?',
+            prompt: 'Manakah cara menulis komentar satu baris yang benar di Go?',
             options: ['# Ini komentar', '-- Ini komentar', '// Ini komentar', '<!-- Ini komentar -->'],
             correctIndex: 2,
-            explanation: 'Go menggunakan // untuk komentar satu baris dan /* ... */ untuk komentar multi-baris.',
+            explanation: 'Di Go, komentar satu baris diawali tanda //. Untuk komentar beberapa baris, pakai /* di awal dan */ di akhir.',
           },
         ],
       },
@@ -176,36 +176,40 @@ fmt.Println("!")`,
     id: 'bab-2',
     number: 2,
     title: 'Variabel & Tipe Data',
-    subtitle: 'Simpan data dengan tipe statis Go: int, float64, string, bool, dan konstanta.',
+    subtitle: 'Simpan data dalam kotak berlabel bernama variabel dan kenali tipe data dasar Go.',
     lessons: [
       {
         id: 'go-04-variabel',
         number: 4,
         chapterId: 'bab-2',
         title: 'Deklarasi Variabel dengan var',
-        summary: 'Kenali tipe data dasar Go dan cara mendeklarasikan variabel secara eksplisit.',
+        summary: 'Kenali tipe data dasar Go dan cara membuat variabel dengan kata kunci var.',
         kind: 'lesson',
         xp: 20,
         estimatedMinutes: 5,
         sections: [
           {
-            heading: 'Tipe Data Dasar di Go',
-            body: 'Go adalah bahasa bertipe statis (*statically typed*), artinya setiap variabel memiliki tipe data yang jelas:\n- `int` untuk bilangan bulat (`10`, `-5`)\n- `float64` untuk angka desimal (`3.14`, `98.5`)\n- `string` untuk teks (`"Halo"`)\n- `bool` untuk nilai benar/salah (`true`, `false`)',
+            heading: 'Variabel itu seperti kotak berlabel',
+            body: 'Program perlu menyimpan data agar bisa dipakai ulang nanti. Bayangkan **variabel** seperti kotak penyimpanan yang diberi label nama, misalnya `umur` atau `nama`.\n\nDi Go, setiap kotak harus punya aturan jenis isi sejak awal dibuat. Aturan ketat ini membuat Go disebut bahasa bertipe statis. Misalnya, kotak khusus angka hanya boleh diisi angka, sehingga salah isi bisa ketahuan sebelum program berjalan.',
+          },
+          {
+            heading: 'Empat tipe data dasar di Go',
+            body: 'Inilah jenis isi paling sering dipakai:\n- `int` untuk bilangan bulat (`10`, `-5`)\n- `float64` untuk angka desimal atau berkoma (`3.14`, `98.5`)\n- `string` untuk teks (`"Halo"`)\n- `bool` untuk nilai kebenaran, hanya `true` (benar) atau `false` (salah)\n\nUntuk membuat variabel lengkap dengan tipenya, pakai kata kunci `var`.',
             codeExample: `var nama string = "Raka"
 var umur int = 21
 var tinggi float64 = 172.5
 var aktif bool = true`,
           },
           {
-            heading: 'Zero Value (Nilai Bawaan)',
-            body: 'Jika kamu mendeklarasikan variabel tanpa nilai awal (`var skor int`), Go otomatis memberinya nilai awal aman: `0` untuk angka, `""` untuk string, dan `false` untuk bool.',
+            heading: 'Zero value (isi awal kotak kosong)',
+            body: 'Bagaimana jika kamu membuat kotak tanpa langsung mengisinya, misalnya `var skor int`? Di Go, kotak baru tidak pernah benar-benar kosong. Go otomatis memberinya nilai awal bawaan (zero value) yang aman:\n- `0` untuk angka (`int` dan `float64`)\n- `""` (teks kosong) untuk `string`\n- `false` untuk `bool`',
           },
         ],
-        taskTitle: 'Buat 3 variabel bertipe eksplisit',
+        taskTitle: 'Buat 3 variabel dengan var',
         taskSteps: [
-          'Deklarasikan variabel `var bahasa string = "Go"`',
-          'Deklarasikan variabel `var tahun int = 2009`',
-          'Deklarasikan variabel `var cepat bool = true`',
+          'Buat variabel `var bahasa string = "Go"`',
+          'Buat variabel `var tahun int = 2009`',
+          'Buat variabel `var cepat bool = true`',
           'Cetak ketiga variabel tersebut dalam satu baris dengan `fmt.Println(bahasa, tahun, cepat)`.',
         ],
         starterCode: `package main
@@ -228,17 +232,17 @@ func main() {
     fmt.Println(bahasa, tahun, cepat)
 }`,
         hints: [
-          'Gunakan pola `var namaVariabel tipeData = nilai`.',
+          'Ikuti pola: `var namaVariabel tipeData = nilai`.',
           'Contoh baris pertama: `var bahasa string = "Go"`.',
-          'Di akhir, panggil `fmt.Println(bahasa, tahun, cepat)`.',
+          'Di baris terakhir, tulis `fmt.Println(bahasa, tahun, cepat)`. Saat beberapa nilai dipisahkan koma, `fmt.Println` otomatis memberi spasi di antaranya.',
         ],
         testCases: [
           {
             id: 'tc-1',
             label: 'Mencetak Go 2009 true',
             expectedOutput: 'Go 2009 true',
-            requiredCodePattern: {
-              regex: '\\bvar\\s+',
+            requiredCodeCheck: {
+              ast: { kind: 'varDecl' },
               message: 'Gunakan kata kunci var untuk mendeklarasikan variabel pada latihan ini.',
             },
           },
@@ -249,21 +253,21 @@ func main() {
         number: 5,
         chapterId: 'bab-2',
         title: 'Deklarasi Singkat (:=) & Konstanta',
-        summary: 'Tulis variabel lebih cepat dengan operator := dan buat nilai tetap dengan const.',
+        summary: 'Tulis variabel lebih singkat dengan := dan buat nilai tetap dengan const.',
         kind: 'lesson',
         xp: 20,
         estimatedMinutes: 5,
         sections: [
           {
-            heading: 'Operator Short Declaration (:=)',
-            body: 'Di dalam fungsi, developer Go paling sering memakai `:=`. Go akan menebak tipe datanya secara otomatis dari nilai yang diberikan.',
+            heading: 'Cara cepat membuat variabel dengan :=',
+            body: 'Menulis `var nama string = "Bandung"` berulang kali terasa panjang. Di dalam fungsi, programmer Go lebih sering memakai tanda `:=` (short declaration atau deklarasi singkat).\n\nDengan `:=`, kamu cukup menulis nama kotak dan isinya. Go otomatis menebak tipe datanya dari nilai yang kamu masukkan. Teks ditebak sebagai `string`, angka bulat sebagai `int`, dan angka berkoma sebagai `float64`.',
             codeExample: `kota := "Bandung"     // otomatis bertipe string
 populasi := 2500000   // otomatis bertipe int
 rating := 4.9         // otomatis bertipe float64`,
           },
           {
             heading: 'Konstanta dengan const',
-            body: 'Gunakan `const` untuk nilai yang tidak boleh berubah sepanjang program berjalan, seperti nilai Pi atau batas maksimum.',
+            body: 'Kadang kamu punya nilai yang tidak boleh berubah selama program berjalan, misalnya angka pi atau batas maksimum skor. Untuk itu, pakai `const` (konstanta).\n\nAnggap `const` seperti kotak yang langsung disegel setelah diisi. Jika ada kode yang mencoba mengganti isinya, Go langsung menolak.',
             codeExample: `const pi = 3.14
 const batasSkor = 100`,
           },
@@ -271,7 +275,7 @@ const batasSkor = 100`,
         taskTitle: 'Hitung keliling lingkaran',
         taskSteps: [
           'Buat konstanta `const pi = 3.14`.',
-          'Buat variabel `radius := 10.0` menggunakan `:=`.',
+          'Buat variabel `radius := 10.0` memakai operator `:=`.',
           'Hitung `keliling := 2 * pi * radius`.',
           'Cetak nilai `keliling` dengan `fmt.Println(keliling)`.',
         ],
@@ -294,17 +298,17 @@ func main() {
     fmt.Println(keliling)
 }`,
         hints: [
-          'Mulai dengan `const pi = 3.14` dan `radius := 10.0`.',
-          'Gunakan rumus `keliling := 2 * pi * radius`.',
-          'Cetak dengan `fmt.Println(keliling)` — hasilnya adalah `62.8`.',
+          'Mulai dengan `const pi = 3.14` lalu `radius := 10.0`. Pakai `.0` supaya `radius` bertipe `float64`.',
+          'Hitung dengan rumus `keliling := 2 * pi * radius`.',
+          'Cetak dengan `fmt.Println(keliling)`. Hasil yang muncul adalah `62.8`.',
         ],
         testCases: [
           {
             id: 'tc-1',
             label: 'Hasil keliling = 62.8',
             expectedOutput: '62.8',
-            requiredCodePattern: {
-              regex: '\\bconst\\s+pi\\b',
+            requiredCodeCheck: {
+              ast: { kind: 'constDecl', name: 'pi' },
               message: 'Pastikan kamu mendeklarasikan konstanta pi menggunakan kata kunci const.',
             },
           },
@@ -315,14 +319,14 @@ func main() {
         number: 6,
         chapterId: 'bab-2',
         title: 'Memformat Teks dengan fmt.Printf',
-        summary: 'Kendalikan format string, angka desimal, dan tipe data menggunakan format verbs.',
+        summary: 'Sisipkan variabel ke dalam kalimat menggunakan fmt.Printf.',
         kind: 'lesson',
         xp: 20,
         estimatedMinutes: 5,
         sections: [
           {
-            heading: 'Format Verbs yang Paling Sering Dipakai',
-            body: '`fmt.Printf` memungkinkan kamu menyisipkan nilai ke dalam template teks dengan kode khusus (format verb):\n- `%s` untuk string\n- `%d` untuk bilangan bulat (`int`)\n- `%.2f` untuk desimal dengan 2 angka di belakang koma\n- `%v` untuk nilai apapun secara otomatis\n- `%T` untuk mencetak nama tipe datanya\n\nCatatan penting: `fmt.Printf` tidak menambah baris baru otomatis, jadi tambahkan `\\n` di akhir string.',
+            heading: 'Cetakan kalimat dengan fmt.Printf',
+            body: 'Kalau kamu ingin menggabungkan teks dan banyak variabel dalam satu kalimat rapi, `fmt.Println` bisa terasa merepotkan. Di sinilah `fmt.Printf` membantu.\n\nAnggap `fmt.Printf` seperti formulir kosong yang punya titik-titik untuk diisi. Di Go, penanda lubang itu disebut **format verb** dan diawali tanda `%`:\n- `%s` untuk teks (`string`)\n- `%d` untuk bilangan bulat (`int`)\n- `%.2f` untuk angka desimal dengan 2 angka di belakang koma (ganti angka 2 sesuai kebutuhan, misalnya `%.1f` untuk 1 angka)\n- `%t` untuk nilai `bool` (`true` atau `false`)\n- `%v` untuk nilai apa saja secara otomatis\n- `%T` untuk mencetak nama tipe datanya\n\nBerbeda dari `fmt.Println`, `fmt.Printf` tidak otomatis pindah baris. Tambahkan `\\n` di akhir teks jika kamu ingin baris baru.',
             codeExample: `produk := "Kopi"
 jumlah := 2
 harga := 18.5
@@ -333,7 +337,7 @@ fmt.Printf("%dx %s = Rp%.2f\\n", jumlah, produk, float64(jumlah)*harga)
         ],
         taskTitle: 'Format laporan nilai ujian',
         taskSteps: [
-          'Gunakan variabel `nama := "Dina"`, `ujian := 3`, dan `rataRata := 91.6667`.',
+          'Pakai variabel `nama := "Dina"`, `ujian := 3`, dan `rataRata := 91.6667` yang sudah ada.',
           'Gunakan `fmt.Printf` untuk mencetak persis:\n`Dina menyelesaikan 3 ujian dengan rata-rata 91.67`',
         ],
         starterCode: `package main
@@ -360,16 +364,16 @@ func main() {
     fmt.Printf("%s menyelesaikan %d ujian dengan rata-rata %.2f\\n", nama, ujian, rataRata)
 }`,
         hints: [
-          'Gunakan `%s` untuk `nama`, `%d` untuk `ujian`, dan `%.2f` untuk `rataRata`.',
-          'Format lengkapnya: `fmt.Printf("%s menyelesaikan %d ujian dengan rata-rata %.2f\\n", nama, ujian, rataRata)`.',
+          'Pakai `%s` untuk `nama`, `%d` untuk `ujian`, dan `%.2f` untuk `rataRata`. Urutan variabel harus sama dengan urutan tanda `%`.',
+          'Baris lengkapnya: `fmt.Printf("%s menyelesaikan %d ujian dengan rata-rata %.2f\\n", nama, ujian, rataRata)`.',
         ],
         testCases: [
           {
             id: 'tc-1',
             label: 'Format teks dan 2 angka desimal tepat',
             expectedOutput: 'Dina menyelesaikan 3 ujian dengan rata-rata 91.67',
-            requiredCodePattern: {
-              regex: 'fmt\\.Printf\\s*\\(',
+            requiredCodeCheck: {
+              ast: { kind: 'call', pkg: 'fmt', name: 'Printf' },
               message: 'Gunakan fmt.Printf untuk memformat output.',
             },
           },
@@ -380,20 +384,20 @@ func main() {
         number: 7,
         chapterId: 'bab-2',
         title: 'Tantangan Bab 2: Kartu Profil Developer',
-        summary: 'Gabungkan variabel, konstanta, dan fmt.Printf untuk membuat ringkasan profil.',
+        summary: 'Gabungkan variabel dan fmt.Printf untuk menampilkan kartu profil.',
         kind: 'challenge',
         xp: 30,
         estimatedMinutes: 6,
         sections: [
           {
-            heading: 'Tantangan Praktik',
-            body: 'Saatnya mempraktikkan semua materi Bab 2 tanpa contoh langsung! Buatlah program yang menampilkan kartu profil developer dengan rapi.',
+            heading: 'Waktunya mencoba sendiri',
+            body: 'Kamu sudah belajar cara menyimpan data dan memformat teks di Bab 2. Sekarang coba buat kartu profil developer dari variabel yang sudah disiapkan di editor.',
           },
         ],
         taskTitle: 'Tampilkan Kartu Profil',
         taskSteps: [
-          'Buat variabel `nama := "Budi"`, `level := 5`, `xp := 420.5`, dan `pro := true`.',
-          'Cetak 4 baris berikut dengan format persis:\n`Developer: Budi`\n`Level: 5`\n`Total XP: 420.5`\n`Akses Tanpa Limit: true`',
+          'Pakai variabel yang sudah ada: `nama := "Budi"`, `level := 5`, `xp := 420.5`, dan `pro := true`.',
+          'Cetak 4 baris berikut dengan huruf besar dan tanda baca yang persis:\n`Developer: Budi`\n`Level: 5`\n`Total XP: 420.5`\n`Akses Tanpa Limit: true`',
         ],
         starterCode: `package main
 
@@ -424,8 +428,9 @@ func main() {
     fmt.Printf("Akses Tanpa Limit: %t\\n", pro)
 }`,
         hints: [
-          'Kamu bisa memakai `fmt.Printf` atau `fmt.Println("Developer:", nama)` — keduanya valid!',
-          'Untuk `Total XP: 420.5`, pakai `%.1f` atau `fmt.Println("Total XP:", xp)`.',
+          'Kamu boleh memakai `fmt.Printf` atau `fmt.Println("Developer:", nama)`. Keduanya menghasilkan output yang benar.',
+          'Untuk `Total XP: 420.5`, pakai `%.1f` pada `fmt.Printf` atau langsung `fmt.Println("Total XP:", xp)`.',
+          'Untuk `bool`, pakai `%t` pada `fmt.Printf` atau langsung `fmt.Println("Akses Tanpa Limit:", pro)`.',
         ],
         testCases: [
           {
@@ -441,21 +446,25 @@ func main() {
     id: 'bab-3',
     number: 3,
     title: 'Operator & Input Pengguna',
-    subtitle: 'Lakukan perhitungan, perbandingan logika, dan baca input interaktif.',
+    subtitle: 'Hitung angka, bandingkan kondisi, dan terima masukan dari pengguna.',
     lessons: [
       {
         id: 'go-08-aritmatika',
         number: 8,
         chapterId: 'bab-3',
         title: 'Operator Aritmatika',
-        summary: 'Gunakan +, -, *, /, % serta pahami pembagian bilangan bulat di Go.',
+        summary: 'Pakai +, -, *, /, dan % serta pahami pembagian bilangan bulat di Go.',
         kind: 'lesson',
         xp: 20,
         estimatedMinutes: 5,
         sections: [
           {
-            heading: 'Aritmatika Dasar & Pembagian Integer',
-            body: 'Go mendukung `+`, `-`, `*`, `/`, dan `%` (sisa bagi/modulo). Perhatian khusus: jika dua angka bertipe `int` dibagi (misalnya `17 / 5`), hasilnya juga `int` (`3`), bukan `3.4`! Untuk mendapatkan desimal, konversi ke `float64`.',
+            heading: 'Berhitung di Go',
+            body: 'Go punya operator hitung dasar seperti di kalkulator: `+` (tambah), `-` (kurang), `*` (kali), `/` (bagi), dan `%` (sisa bagi, sering disebut modulo).\n\nBayangkan kamu membagi `17` apel ke dalam beberapa kantong berisi `5` apel. Kamu mendapat `3` kantong penuh (`17 / 5`), lalu tersisa `2` apel di luar kantong (`17 % 5`).',
+          },
+          {
+            heading: 'Hati-hati dengan pembagian bilangan bulat',
+            body: 'Jika dua angka bertipe `int` dibagi, hasilnya ikut bertipe `int`. Jadi `17 / 5` menghasilkan `3`, bukan `3.4`. Bagian di belakang koma langsung dibuang.\n\nKalau kamu ingin hasil berkoma, ubah angkanya menjadi `float64` terlebih dulu. Selain itu, kamu bisa menulis `a++` sebagai cara singkat untuk menambah isi variabel `a` sebanyak `1`.',
             codeExample: `a := 17
 b := 5
 fmt.Println(a / b) // 3 (pembagian bulat)
@@ -465,10 +474,10 @@ a++                // a menjadi 18`,
         ],
         taskTitle: 'Bagi apel ke dalam kotak',
         taskSteps: [
-          'Terdapat `totalApel := 29` dan `kapasitasKotak := 6`.',
-          'Hitung berapa kotak penuh yang terisi (`kotakPenuh := totalApel / kapasitasKotak`).',
-          'Hitung berapa apel yang tersisa (`sisa := totalApel % kapasitasKotak`).',
-          'Cetak hasil dengan format: `Kotak penuh: 4, Sisa apel: 5`.',
+          'Pakai variabel `totalApel := 29` dan `kapasitasKotak := 6` yang sudah tersedia.',
+          'Hitung berapa kotak penuh yang terisi dan simpan di `kotakPenuh` (`totalApel / kapasitasKotak`).',
+          'Hitung berapa apel yang tersisa dan simpan di `sisa` (`totalApel % kapasitasKotak`).',
+          'Cetak hasilnya persis seperti ini: `Kotak penuh: 4, Sisa apel: 5`.',
         ],
         starterCode: `package main
 
@@ -494,8 +503,8 @@ func main() {
     fmt.Printf("Kotak penuh: %d, Sisa apel: %d\\n", kotakPenuh, sisa)
 }`,
         hints: [
-          'Pembagian bulat: `kotakPenuh := totalApel / kapasitasKotak`.',
-          'Sisa bagi: `sisa := totalApel % kapasitasKotak`.',
+          'Hitung kotak penuh dengan `kotakPenuh := totalApel / kapasitasKotak`.',
+          'Hitung apel sisa dengan `sisa := totalApel % kapasitasKotak`.',
           'Cetak dengan `fmt.Printf("Kotak penuh: %d, Sisa apel: %d\\n", kotakPenuh, sisa)`.',
         ],
         testCases: [
@@ -511,14 +520,18 @@ func main() {
         number: 9,
         chapterId: 'bab-3',
         title: 'Perbandingan & Operator Logika',
-        summary: 'Evaluasi ekspresi boolean dengan ==, !=, <, >, &&, ||, dan !.',
+        summary: 'Cek apakah suatu pernyataan benar atau salah memakai operator perbandingan dan logika.',
         kind: 'lesson',
         xp: 20,
         estimatedMinutes: 5,
         sections: [
           {
-            heading: 'Menghasilkan Nilai Boolean',
-            body: 'Operator perbandingan (`==`, `!=`, `<`, `<=`, `>`, `>=`) selalu menghasilkan `bool` (`true` atau `false`). Kita bisa menggabungkan syarat menggunakan:\n- `&&` (DAN — keduanya harus benar)\n- `||` (ATAU — salah satu benar)\n- `!` (BUKAN — membalik nilai boolean)',
+            heading: 'Membandingkan dua nilai',
+            body: 'Operator perbandingan bekerja seperti pertanyaan ya atau tidak. Jawabannya selalu bertipe `bool`, yaitu `true` (benar) atau `false` (salah).\n- `==` artinya sama dengan\n- `!=` artinya tidak sama dengan\n- `<` dan `<=` artinya kurang dari, atau kurang dari sama dengan\n- `>` dan `>=` artinya lebih dari, atau lebih dari sama dengan',
+          },
+          {
+            heading: 'Menggabungkan syarat dengan operator logika',
+            body: 'Bayangkan syarat masuk bioskop: umur minimal 17 tahun **dan** punya tiket. Di Go, kamu menggabungkan beberapa syarat seperti itu dengan operator logika:\n- `&&` (DAN). Hasilnya `true` hanya jika kedua syarat benar.\n- `||` (ATAU). Hasilnya `true` jika minimal salah satu syarat benar.\n- `!` (BUKAN). Membalik `true` menjadi `false`, dan sebaliknya.',
             codeExample: `umur := 20
 punyaTiket := true
 bolehMasuk := umur >= 17 && punyaTiket
@@ -527,10 +540,10 @@ fmt.Println(bolehMasuk) // true`,
         ],
         taskTitle: 'Cek syarat diskon member',
         taskSteps: [
-          'Diberikan `totalBelanja := 150000` dan `isMember := false`.',
-          'Buat variabel `dapatDiskon` yang bernilai `true` jika `totalBelanja >= 100000 || isMember`.',
-          'Buat variabel `dapatBonus` yang bernilai `true` jika `totalBelanja >= 100000 && isMember`.',
-          'Cetak `dapatDiskon` di baris pertama dan `dapatBonus` di baris kedua.',
+          'Pakai `totalBelanja := 150000` dan `isMember := false` yang sudah tersedia.',
+          'Buat variabel `dapatDiskon` dengan syarat `totalBelanja >= 100000 || isMember`.',
+          'Buat variabel `dapatBonus` dengan syarat `totalBelanja >= 100000 && isMember`.',
+          'Cetak `dapatDiskon` di baris pertama, lalu `dapatBonus` di baris kedua.',
         ],
         starterCode: `package main
 
@@ -557,9 +570,9 @@ func main() {
     fmt.Println(dapatBonus)
 }`,
         hints: [
-          'Operator ATAU di Go adalah `||`, sedangkan DAN adalah `&&`.',
-          '`dapatDiskon := totalBelanja >= 100000 || isMember` akan menghasilkan `true`.',
-          '`dapatBonus := totalBelanja >= 100000 && isMember` akan menghasilkan `false`.',
+          'Ingat: operator ATAU adalah `||`, sedangkan DAN adalah `&&`.',
+          '`dapatDiskon := totalBelanja >= 100000 || isMember` menghasilkan `true` karena salah satu syaratnya benar.',
+          '`dapatBonus := totalBelanja >= 100000 && isMember` menghasilkan `false` karena `isMember` bernilai `false`.',
         ],
         testCases: [
           {
@@ -574,14 +587,14 @@ func main() {
         number: 10,
         chapterId: 'bab-3',
         title: 'Membaca Input dengan fmt.Scan',
-        summary: 'Buat program interaktif yang menerima data masukan dari pengguna.',
+        summary: 'Buat program yang bisa menerima ketikan data dari pengguna.',
         kind: 'lesson',
         xp: 25,
         estimatedMinutes: 5,
         sections: [
           {
-            heading: 'Mengambil Input Pengguna',
-            body: 'Untuk membaca input dari terminal (stdin), Go menyediakan `fmt.Scan(&variabel)`. Perhatikan tanda `&` di depan nama variabel — tanda itu memberi tahu Go alamat memori tempat nilai input harus disimpan.',
+            heading: 'Kenapa perlu fmt.Scan dan tanda &?',
+            body: 'Sebelumnya semua nilai sudah kita tulis langsung di dalam kode. Supaya program bisa dipakai siapa saja, program perlu membaca data yang diketik pengguna lewat terminal (biasanya disebut `stdin`, jalur input standar).\n\nDi Go, gunakan `fmt.Scan(&variabel)`. Ingat lagi analogi kotak berlabel. Tanda `&` di depan nama variabel berfungsi seperti memberi tahu **alamat kotak** itu kepada Go. Dengan begitu, Go bisa langsung menaruh data ketikan pengguna ke dalam kotak yang tepat.',
             codeExample: `var nama string
 var umur int
 fmt.Scan(&nama)
@@ -592,9 +605,9 @@ fmt.Printf("Halo %s, umurmu %d tahun\\n", nama, umur)`,
         ],
         taskTitle: 'Sapa pengguna dan hitung umur 5 tahun lagi',
         taskSteps: [
-          'Baca `nama` (string) dan `umur` (int) dari input menggunakan `fmt.Scan(&nama, &umur)`.',
-          'Cetak: `Halo <nama>, 5 tahun lagi umurmu <umur+5>`',
-          'Pengujian otomatis akan menjalankan kodemu dengan beberapa input berbeda!',
+          'Baca `nama` (`string`) dan `umur` (`int`) dari input memakai `fmt.Scan(&nama, &umur)`.',
+          'Cetak kalimat ini: `Halo <nama>, 5 tahun lagi umurmu <umur+5>` (ganti bagian `<...>` dengan nilai variabel).',
+          'Sistem akan menguji kodemu memakai beberapa input yang berbeda.',
         ],
         defaultStdin: 'Siti 20',
         starterCode: `package main
@@ -620,8 +633,8 @@ func main() {
     fmt.Printf("Halo %s, 5 tahun lagi umurmu %d\\n", nama, umur+5)
 }`,
         hints: [
-          'Gunakan `fmt.Scan(&nama, &umur)` (atau dua kali `fmt.Scan`). Jangan lupa tanda `&`!',
-          'Cetak dengan `fmt.Printf("Halo %s, 5 tahun lagi umurmu %d\\n", nama, umur+5)`.',
+          'Tulis `fmt.Scan(&nama, &umur)` atau panggil `fmt.Scan` dua kali. Jangan lupa tanda `&` di depan setiap nama variabel.',
+          'Untuk mencetak, tulis `fmt.Printf("Halo %s, 5 tahun lagi umurmu %d\\n", nama, umur+5)`.',
         ],
         testCases: [
           {
@@ -643,20 +656,20 @@ func main() {
         number: 11,
         chapterId: 'bab-3',
         title: 'Tantangan Bab 3: Konverter Suhu Celcius',
-        summary: 'Baca suhu Celcius dari input dan ubah ke Fahrenheit dengan rumus akurat.',
+        summary: 'Baca suhu Celcius dari input lalu ubah ke Fahrenheit.',
         kind: 'challenge',
         xp: 35,
         estimatedMinutes: 6,
         sections: [
           {
-            heading: 'Rumus Konversi',
-            body: 'Konversi suhu dari Celcius (`C`) ke Fahrenheit (`F`) menggunakan rumus:\n`F = (C * 9.0 / 5.0) + 32.0`\n\nPastikan memakai `float64` agar tidak terpotong pembagian integer.',
+            heading: 'Rumus konversi suhu',
+            body: 'Untuk mengubah suhu dari Celcius ke Fahrenheit, gunakan rumus ini:\n`fahrenheit = (celcius * 9.0 / 5.0) + 32.0`\n\nKita memakai angka berkoma seperti `9.0` dan `5.0` serta tipe `float64`. Tujuannya agar hasil pembagian `9.0 / 5.0` tetap bernilai `1.8`, bukan terpotong menjadi `1` seperti pembagian bilangan bulat.',
           },
         ],
         taskTitle: 'Konversi Celcius ke Fahrenheit',
         taskSteps: [
-          'Baca sebuah angka desimal `celcius` (`var celcius float64`) menggunakan `fmt.Scan(&celcius)`.',
-          'Hitung nilai Fahrenheit.',
+          'Kode awal sudah membaca angka desimal `celcius` (`float64`) memakai `fmt.Scan(&celcius)`.',
+          'Hitung nilai `fahrenheit` memakai rumus konversi di atas.',
           'Cetak hasil dengan 1 angka di belakang koma: `<C> C = <F> F` (contoh: `100.0 C = 212.0 F`).',
         ],
         defaultStdin: '25',
@@ -683,8 +696,8 @@ func main() {
     fmt.Printf("%.1f C = %.1f F\\n", celcius, fahrenheit)
 }`,
         hints: [
-          'Rumus: `fahrenheit := (celcius * 9.0 / 5.0) + 32.0`.',
-          'Gunakan `fmt.Printf("%.1f C = %.1f F\\n", celcius, fahrenheit)`.',
+          'Tulis rumusnya: `fahrenheit := (celcius * 9.0 / 5.0) + 32.0`.',
+          'Pakai `%.1f` untuk mencetak 1 angka di belakang koma: `fmt.Printf("%.1f C = %.1f F\\n", celcius, fahrenheit)`.',
         ],
         testCases: [
           {
@@ -713,21 +726,25 @@ func main() {
     id: 'bab-4',
     number: 4,
     title: 'Alur Kontrol (Control Flow)',
-    subtitle: 'Buat program mengambil keputusan cerdas menggunakan if-else dan switch.',
+    subtitle: 'Atur keputusan program seperti persimpangan jalan memakai if, else, dan switch.',
     lessons: [
       {
         id: 'go-12-if-else',
         number: 12,
         chapterId: 'bab-4',
         title: 'Percabangan if, else if, dan else',
-        summary: 'Kendalikan jalannya program berdasarkan kondisi yang terpenuhi.',
+        summary: 'Pilih jalur yang dijalankan program berdasarkan suatu syarat.',
         kind: 'lesson',
         xp: 20,
         estimatedMinutes: 5,
         sections: [
           {
-            heading: 'Sintaks if di Go',
-            body: 'Berbeda dari C/Java/JavaScript, kondisi `if` di Go **tidak memakai tanda kurung** `(...)`, tetapi blok `{ ... }` wajib selalu ditulis.',
+            heading: 'Percabangan seperti persimpangan jalan',
+            body: 'Tidak semua kode harus dijalankan setiap saat. Bayangkan program seperti pengendara yang tiba di persimpangan jalan.\n\nDengan `if` (jika), `else if` (atau jika), dan `else` (selain itu), komputer mengecek papan syarat dari atas ke bawah. Begitu satu syarat bernilai `true`, komputer belok ke jalur tersebut dan melewati sisanya.',
+          },
+          {
+            heading: 'Aturan penulisan if di Go',
+            body: 'Di Go, syarat setelah `if` **tidak memakai tanda kurung** `(...)`. Namun, tanda kurung kurawal `{ ... }` wajib selalu ditulis meski isinya hanya satu baris.',
             codeExample: `angka := -5
 if angka > 0 {
     fmt.Println("Positif")
@@ -740,7 +757,7 @@ if angka > 0 {
         ],
         taskTitle: 'Cek bilangan genap atau ganjil',
         taskSteps: [
-          'Baca satu bilangan bulat `n` dari input (`fmt.Scan(&n)`).',
+          'Kode awal sudah membaca satu bilangan bulat `n` memakai `fmt.Scan(&n)`.',
           'Jika `n % 2 == 0`, cetak `Genap`.',
           'Jika tidak, cetak `Ganjil`.',
         ],
@@ -771,8 +788,8 @@ func main() {
     }
 }`,
         hints: [
-          'Bilangan genap memiliki sisa bagi 0 saat dibagi 2 (`n%2 == 0`).',
-          'Pastikan tanda `{` berada di baris yang sama dengan `if` dan `else`.',
+          'Bilangan genap selalu habis dibagi 2, jadi sisa baginya 0 (`n%2 == 0`).',
+          'Taruh tanda `{` di baris yang sama dengan `if` dan `else`. Di Go, `else` juga harus satu baris dengan tanda `}` sebelumnya.',
         ],
         testCases: [
           { id: 'tc-1', label: 'Angka genap (14)', stdin: '14', expectedOutput: 'Genap' },
@@ -785,14 +802,18 @@ func main() {
         number: 13,
         chapterId: 'bab-4',
         title: 'Switch yang Rapi di Go',
-        summary: 'Ganti rantai if-else panjang dengan switch tanpa perlu menulis break.',
+        summary: 'Ganti tumpukan if-else panjang dengan switch yang lebih mudah dibaca.',
         kind: 'lesson',
         xp: 25,
         estimatedMinutes: 5,
         sections: [
           {
-            heading: 'Keunggulan switch di Go',
-            body: 'Di Go, setiap `case` otomatis berhenti setelah selesai dieksekusi — kamu **tidak perlu** menulis `break`! Kamu juga bisa mengelompokkan beberapa nilai dalam satu `case` dipisahkan koma.',
+            heading: 'Kapan sebaiknya memakai switch?',
+            body: 'Saat kamu ingin mencocokkan satu nilai dengan banyak pilihan, menumpuk `if` dan `else if` membuat kode terasa ramai. `switch` bekerja seperti papan petunjuk arah yang merapikan semua pilihan itu.\n\nSetiap pilihan ditulis dengan `case`. Jika tidak ada satu pun pilihan yang cocok, Go menjalankan bagian `default` sebagai jalur cadangan.',
+          },
+          {
+            heading: 'Dua kemudahan switch di Go',
+            body: 'Di beberapa bahasa lain, kamu harus menulis `break` di akhir tiap `case` agar program berhenti. Di Go, kamu **tidak perlu** menulis `break` karena setiap `case` otomatis berhenti setelah selesai.\n\nKamu juga bisa menggabungkan beberapa nilai dalam satu `case` cukup dengan memisahkannya pakai koma.',
             codeExample: `hari := "Sabtu"
 switch hari {
 case "Sabtu", "Minggu":
@@ -804,8 +825,8 @@ default:
         ],
         taskTitle: 'Terjemahkan kode hari',
         taskSteps: [
-          'Baca string `hari` dari input.',
-          'Gunakan `switch hari` untuk mencetak:\n- `"Sabtu"` atau `"Minggu"` → `Libur`\n- `"Jumat"` → `Hampir Libur`\n- Hari lainnya (`default`) → `Hari Kerja`',
+          'Kode awal sudah membaca teks `hari` dari input.',
+          'Gunakan `switch hari` untuk mencetak:\n- Jika `"Sabtu"` atau `"Minggu"`, cetak `Libur`\n- Jika `"Jumat"`, cetak `Hampir Libur`\n- Untuk hari lainnya (`default`), cetak `Hari Kerja`',
         ],
         defaultStdin: 'Sabtu',
         starterCode: `package main
@@ -837,8 +858,8 @@ func main() {
     }
 }`,
         hints: [
-          'Gunakan `case "Sabtu", "Minggu":` untuk mencocokkan kedua hari sekaligus.',
-          'Tambahkan `case "Jumat":` dan `default:` untuk hari lainnya.',
+          'Tulis `case "Sabtu", "Minggu":` untuk mencocokkan dua hari sekaligus dalam satu cabang.',
+          'Tambahkan `case "Jumat":` dan `default:` untuk sisa hari lainnya. Pastikan huruf besar outputnya tepat: `Libur`, `Hampir Libur`, dan `Hari Kerja`.',
         ],
         testCases: [
           {
@@ -846,8 +867,8 @@ func main() {
             label: 'Input: Sabtu -> Libur',
             stdin: 'Sabtu',
             expectedOutput: 'Libur',
-            requiredCodePattern: {
-              regex: '\\bswitch\\b',
+            requiredCodeCheck: {
+              ast: { kind: 'switchStmt' },
               message: 'Gunakan pernyataan switch pada latihan ini.',
             },
           },
@@ -860,14 +881,14 @@ func main() {
         number: 14,
         chapterId: 'bab-4',
         title: 'Kuis Cepat: Logika & Percabangan',
-        summary: 'Cek pemahamanmu soal aturan if-else dan switch di Go.',
+        summary: 'Cek pemahamanmu tentang aturan if-else dan switch di Go.',
         kind: 'quiz',
         xp: 20,
         estimatedMinutes: 3,
-        intro: 'Jawab 3 pertanyaan ini sebelum menghadapi tantangan Bab 4.',
+        intro: 'Jawab 3 pertanyaan ini sebelum mengerjakan tantangan Bab 4.',
         questions: [
           {
-            prompt: 'Apa yang terjadi jika tidak ada kata kunci break di akhir sebuah case pada switch di Go?',
+            prompt: 'Apa yang terjadi jika kita tidak menulis kata kunci break di akhir sebuah case pada switch di Go?',
             options: [
               'Program tetap berhenti di case itu secara otomatis',
               'Program otomatis lanjut ke case berikutnya',
@@ -875,7 +896,7 @@ func main() {
               'Switch menjadi infinite loop',
             ],
             correctIndex: 0,
-            explanation: 'Di Go, switch tidak melakukan fallthrough secara default. Setiap case otomatis berhenti setelah dieksekusi.',
+            explanation: 'Di Go, switch tidak otomatis lanjut menjalankan case di bawahnya. Setiap case langsung berhenti setelah selesai dijalankan.',
           },
           {
             prompt: 'Apa hasil dari kode berikut?',
@@ -889,10 +910,10 @@ if x > 5 && x < 8 {
 }`,
             options: ['A', 'B', 'C', 'A dan B'],
             correctIndex: 1,
-            explanation: 'Kondisi pertama (10 > 5 && 10 < 8) bernilai false, lalu else if (x == 10) bernilai true sehingga mencetak B.',
+            explanation: 'Syarat pertama (10 > 5 && 10 < 8) salah karena 10 tidak kurang dari 8. Go lanjut memeriksa else if (x == 10) yang bernilai benar, sehingga mencetak B.',
           },
           {
-            prompt: 'Bolehkah kondisi if di Go menggunakan angka langsung seperti `if 1 { ... }`?',
+            prompt: 'Bolehkah syarat if di Go memakai angka langsung seperti if 1 { ... }?',
             options: [
               'Boleh, 1 dianggap true',
               'Tidak boleh, kondisi if di Go harus bertipe bool',
@@ -900,7 +921,7 @@ if x > 5 && x < 8 {
               'Boleh jika memakai tanda kurung',
             ],
             correctIndex: 1,
-            explanation: 'Go sangat ketat soal tipe data: kondisi if wajib berupa ekspresi bertipe bool.',
+            explanation: 'Go sangat ketat soal tipe data. Syarat di dalam if wajib menghasilkan nilai bool, yaitu true atau false, bukan angka.',
           },
         ],
       },
@@ -909,21 +930,21 @@ if x > 5 && x < 8 {
         number: 15,
         chapterId: 'bab-4',
         title: 'Tantangan Bab 4: Penentu Grade Nilai',
-        summary: 'Klasifikasikan skor ujian 0–100 menjadi grade A, B, C, atau D.',
+        summary: 'Ubah skor ujian 0 sampai 100 menjadi huruf nilai A, B, C, atau D.',
         kind: 'challenge',
         xp: 35,
         estimatedMinutes: 6,
         sections: [
           {
-            heading: 'Aturan Penilaian',
-            body: 'Buat program yang membaca bilangan bulat `nilai` dari input, lalu cetak grade-nya:\n- `90` ke atas → `A`\n- `80` sampai `89` → `B`\n- `70` sampai `79` → `C`\n- Di bawah `70` → `D`',
+            heading: 'Aturan penilaian',
+            body: 'Tentukan grade berdasarkan bilangan bulat `nilai` yang dibaca dari input:\n- `90` ke atas, cetak `A`\n- `80` sampai `89`, cetak `B`\n- `70` sampai `79`, cetak `C`\n- Di bawah `70`, cetak `D`',
           },
         ],
         taskTitle: 'Tentukan Grade Berdasarkan Skor',
         taskSteps: [
-          'Baca `nilai` (`int`) dengan `fmt.Scan(&nilai)`.',
-          'Gunakan `if / else if / else` atau `switch` tanpa tag (`switch { case nilai >= 90: ... }`).',
-          'Cetak satu huruf grade (`A`, `B`, `C`, atau `D`).',
+          'Kode awal sudah membaca `nilai` (`int`) dengan `fmt.Scan(&nilai)`.',
+          'Pakai `if`, `else if`, dan `else`, atau `switch` tanpa variabel (`switch { case nilai >= 90: ... }`).',
+          'Cetak tepat satu huruf nilai (`A`, `B`, `C`, atau `D`).',
         ],
         defaultStdin: '85',
         starterCode: `package main
@@ -957,8 +978,8 @@ func main() {
     }
 }`,
         hints: [
-          'Periksa dari batas tertinggi dulu: `if nilai >= 90`, lalu `else if nilai >= 80`, lalu `else if nilai >= 70`, dan terakhir `else`.',
-          'Kamu juga bisa memakai tagless `switch { case nilai >= 90: ... }` yang sangat idiomatis di Go!',
+          'Periksa mulai dari batas paling tinggi dulu: `if nilai >= 90`, lalu `else if nilai >= 80`, lalu `else if nilai >= 70`, dan terakhir `else`. Kalau `95` diperiksa ke `>= 70` lebih dulu, hasilnya akan salah menjadi `C`.',
+          'Alternatif yang rapi di Go adalah memakai `switch { ... }` tanpa variabel di samping `switch`. Setiap `case` berisi syarat seperti `case nilai >= 90:`.',
         ],
         testCases: [
           { id: 'tc-1', label: 'Skor 95 -> A', stdin: '95', expectedOutput: 'A' },

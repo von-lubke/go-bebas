@@ -4,7 +4,14 @@ import { runGoCode } from './interpreter';
 import { evaluateLessonCode } from './evaluator';
 import { ALL_LESSONS } from '../data/curriculum';
 import { CHEATSHEET_ENTRIES, PLAYGROUND_TEMPLATES } from '../data/playgroundTemplates';
-import { calculateLevel, DEFAULT_PROGRESS, markLessonCompleted, mergeProgress } from '../utils/progressStore';
+import {
+  calculateLevel,
+  DEFAULT_PROGRESS,
+  markLessonCompleted,
+  mergeProgress,
+  parseSavedCode,
+} from '../utils/progressStore';
+import { CloudClient, fetchCloudProgress, upsertCloudProgress } from '../utils/cloudProgress';
 import { getGoSuggestions, getInlineGhostText } from '../utils/goAutocomplete';
 import { getGoErrorHint } from '../utils/goDiagnostics';
 import {
@@ -81,6 +88,75 @@ func main() {
   assert.match(res.error!, /infinite loop/i);
 });
 
+test('Go interpreter: native allocation fuel limits protect against huge strings.Repeat and make', () => {
+  const repeatRes = runGoCode(`
+package main
+import (
+    "fmt"
+    "strings"
+)
+func main() {
+    fmt.Println(len(strings.Repeat("a", 5000000)))
+}`);
+  assert.ok(repeatRes.error !== null);
+  assert.match(repeatRes.error!, /Batas eksekusi/i);
+
+  const makeRes = runGoCode(`
+package main
+func main() {
+    s := make([]int, 5000000)
+    _ = s
+}`);
+  assert.ok(makeRes.error !== null);
+  assert.match(makeRes.error!, /Batas eksekusi/i);
+});
+
+test('Go interpreter: open empty channel receive triggers deadlock while closed channel yields zero + false', () => {
+  const deadlockRes = runGoCode(`
+package main
+import "fmt"
+func main() {
+    ch := make(chan int)
+    v := <-ch
+    fmt.Println(v)
+}`);
+  assert.ok(deadlockRes.error !== null);
+  assert.match(deadlockRes.error!, /deadlock/i);
+
+  const closedRes = runGoCode(`
+package main
+import "fmt"
+func main() {
+    ch := make(chan int, 1)
+    ch <- 42
+    close(ch)
+    a, ok1 := <-ch
+    b, ok2 := <-ch
+    fmt.Println(a, ok1, b, ok2)
+}`);
+  assert.equal(closedRes.error, null);
+  assert.equal(closedRes.stdout.trim(), '42 true 0 false');
+});
+
+test('Go typechecker: catches type mismatches, mismatched return types, and dead-branch undefined identifiers', () => {
+  const assignMismatch = runGoCode('package main\nfunc main() {\n\tx := 10\n\tx = "halo"\n\t_ = x\n}');
+  assert.equal(assignMismatch.errorCode, 'TYPE_MISMATCH');
+
+  const deadBranch = runGoCode('package main\nfunc main() {\n\tif false {\n\t\t_ = tidakAda\n\t}\n}');
+  assert.equal(deadBranch.errorCode, 'UNDEFINED_IDENT');
+
+  const returnMismatch = runGoCode('package main\nfunc f() int {\n\treturn "salah"\n}\nfunc main() { _ = f() }');
+  assert.equal(returnMismatch.errorCode, 'TYPE_MISMATCH');
+
+  const validFloat = runGoCode('package main\nimport "fmt"\nfunc main() {\n\tr := 10.0\n\tr = 5\n\tfmt.Println(r)\n}');
+  assert.equal(validFloat.error, null);
+  assert.equal(validFloat.stdout.trim(), '5');
+
+  const namedType = runGoCode('package main\nimport "fmt"\ntype Skor int\nfunc main() {\n\tvar s Skor = 10\n\tfmt.Println(s, Skor(25))\n}');
+  assert.equal(namedType.error, null);
+  assert.equal(namedType.stdout.trim(), '10 25');
+});
+
 test('Go interpreter: syntax error returns line number', () => {
   const code = `
 package main
@@ -123,6 +199,30 @@ test('All coding lessons: official solutionCode passes 100% of testCases and sta
   }
 });
 
+test('Lesson evaluator: AST structural checks reject comments or hardcoded strings mimicking syntax', () => {
+  const cheatCode = `
+package main
+import "fmt"
+func main() {
+    // for i := 0; i < 5; i++ {}
+    _ = "for loop"
+    fmt.Println(15)
+}`;
+  const res = evaluateLessonCode(cheatCode, [
+    {
+      id: 'tc-ast',
+      label: 'For loop required',
+      expectedOutput: '15',
+      requiredCodeCheck: {
+        ast: { kind: 'forLoop' },
+        message: 'Gunakan perulangan for untuk menghitung jumlah.',
+      },
+    },
+  ]);
+  assert.equal(res.allPassed, false);
+  assert.equal(res.results[0].error, 'Gunakan perulangan for untuk menghitung jumlah.');
+});
+
 test('All playground templates and cheatsheet snippets run cleanly with zero errors', () => {
   for (const tpl of PLAYGROUND_TEMPLATES) {
     const res = runGoCode(tpl.code, tpl.stdin ?? '');
@@ -151,18 +251,25 @@ test('Progress store: markLessonCompleted is idempotent and level calculation is
   assert.deepEqual(calculateLevel(250), { level: 3, currentXpInLevel: 10, xpForNextLevel: 120 });
 });
 
-test('Progress store: mergeProgress unions completed lessons, recalculates XP, and preserves savedCode', () => {
+test('Progress store: mergeProgress unions completed lessons, recalculates XP, and merges savedCode via LWW timestamp', () => {
   const local = {
     completedLessonIds: ['go-01-halo', 'go-02-komentar-output'],
     xp: 35,
-    savedCode: { 'go-01-halo': 'local-code-1' },
+    savedCode: {
+      'go-01-halo': { code: 'local-stale-code-1', updatedAt: 1000 },
+      'go-02-komentar-output': { code: 'local-newer-code-2', updatedAt: 3000 },
+    },
     lastLessonId: 'go-02-komentar-output',
     theme: 'dark' as const,
   };
   const remote = {
     completedLessonIds: ['go-01-halo', 'go-03-kuis-dasar'],
     xp: 35,
-    savedCode: { 'go-01-halo': 'remote-code-1', 'go-03-kuis-dasar': 'remote-code-3' },
+    savedCode: {
+      'go-01-halo': { code: 'remote-newer-code-1', updatedAt: 2000 },
+      'go-02-komentar-output': { code: 'remote-older-code-2', updatedAt: 1500 },
+      'go-03-kuis-dasar': { code: 'remote-code-3', updatedAt: 1800 },
+    },
     lastLessonId: 'go-03-kuis-dasar',
     theme: 'light' as const,
   };
@@ -171,9 +278,99 @@ test('Progress store: mergeProgress unions completed lessons, recalculates XP, a
   const merged = mergeProgress(local, remote, xpById);
   assert.deepEqual(new Set(merged.completedLessonIds), new Set(['go-01-halo', 'go-02-komentar-output', 'go-03-kuis-dasar']));
   assert.equal(merged.xp, 55);
-  assert.equal(merged.savedCode['go-01-halo'], 'local-code-1');
-  assert.equal(merged.savedCode['go-03-kuis-dasar'], 'remote-code-3');
+  assert.equal(merged.savedCode['go-01-halo']?.code, 'remote-newer-code-1');
+  assert.equal(merged.savedCode['go-02-komentar-output']?.code, 'local-newer-code-2');
+  assert.equal(merged.savedCode['go-03-kuis-dasar']?.code, 'remote-code-3');
   assert.equal(merged.theme, 'dark');
+
+  const legacyParsed = parseSavedCode({
+    'go-01-halo': 'legacy-string',
+    'go-02-komentar-output': { code: 'valid', updatedAt: 500 },
+    invalid: 123,
+  });
+  assert.deepEqual(legacyParsed, {
+    'go-01-halo': { code: 'legacy-string', updatedAt: 0 },
+    'go-02-komentar-output': { code: 'valid', updatedAt: 500 },
+  });
+});
+
+test('Cloud progress: fetchCloudProgress and upsertCloudProgress resolve concurrent update conflict via LWW', async () => {
+  let row = {
+    user_id: 'user-1',
+    completed_lesson_ids: ['go-01-halo'],
+    xp: 15,
+    saved_code: {
+      'go-01-halo': { code: 'cloud-newer-1', updatedAt: 5000 },
+      'go-02-komentar-output': { code: 'cloud-only-2', updatedAt: 4000 },
+    },
+    last_lesson_id: 'go-02-komentar-output',
+    theme: 'light',
+    updated_at: '2026-12-23T12:00:00Z',
+  };
+
+  const fakeClient: CloudClient = {
+    from: (() => ({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: async () => ({ data: row, error: null }),
+        }),
+      }),
+      update: (fields: Record<string, unknown>) => ({
+        eq: (_col1: string, uid: string) => ({
+          eq: (_col2: string, expectedAt: string) => ({
+            select: () => ({
+              maybeSingle: async () => {
+                if (uid !== row.user_id || expectedAt !== row.updated_at) {
+                  return { data: null, error: null };
+                }
+                row = {
+                  ...row,
+                  ...(fields as typeof row),
+                  updated_at: '2026-12-23T12:05:00Z',
+                };
+                return { data: { updated_at: row.updated_at }, error: null };
+              },
+            }),
+          }),
+        }),
+      }),
+      upsert: (payload: Record<string, unknown>) => ({
+        select: () => ({
+          single: async () => {
+            row = { ...(payload as typeof row), updated_at: '2026-12-23T12:06:00Z' };
+            return { data: { updated_at: row.updated_at }, error: null };
+          },
+        }),
+      }),
+    })) as unknown as CloudClient['from'],
+  };
+
+  const fetched = await fetchCloudProgress('user-1', fakeClient);
+  assert.equal(fetched?.updatedAt, '2026-12-23T12:00:00Z');
+
+  const localStaleEdit = {
+    completedLessonIds: ['go-01-halo'],
+    xp: 15,
+    savedCode: {
+      'go-01-halo': { code: 'local-older-1', updatedAt: 1000 },
+      'go-03-kuis-dasar': { code: 'local-new-3', updatedAt: 6000 },
+    },
+    lastLessonId: 'go-03-kuis-dasar',
+    theme: 'dark' as const,
+  };
+
+  const res = await upsertCloudProgress(
+    'user-1',
+    localStaleEdit,
+    '2026-12-23T11:50:00Z',
+    { 'go-01-halo': 15 },
+    fakeClient,
+  );
+
+  assert.equal(res?.updatedAt, '2026-12-23T12:05:00Z');
+  assert.equal(res?.progress.savedCode['go-01-halo']?.code, 'cloud-newer-1');
+  assert.equal(res?.progress.savedCode['go-02-komentar-output']?.code, 'cloud-only-2');
+  assert.equal(res?.progress.savedCode['go-03-kuis-dasar']?.code, 'local-new-3');
 });
 
 test('Go autocomplete: scopes suggestions by chapter, supports local vars and inline ghost text', () => {
@@ -206,13 +403,41 @@ test('Go autocomplete: scopes suggestions by chapter, supports local vars and in
   assert.ok(res2.items.some((i) => i.label === 'totalSkor' && i.kind === 'var'));
 });
 
-test('Go diagnostics: returns actionable Indonesian fix hints for common errors', () => {
-  const missingImport = getGoErrorHint("Baris 4: Variabel 'fmt' belum dideklarasikan", 'package main\nfunc main() { fmt.Println(1) }');
+test('Go diagnostics: returns actionable Indonesian fix hints via structured error codes', () => {
+  const missingFmtRun = runGoCode('package main\nfunc main() { fmt.Println(1) }');
+  assert.equal(missingFmtRun.errorCode, 'MISSING_IMPORT');
+  const missingImport = getGoErrorHint({
+    error: missingFmtRun.error!,
+    errorCode: missingFmtRun.errorCode,
+    errorMeta: missingFmtRun.errorMeta,
+  });
   assert.match(missingImport.title, /fmt/);
   assert.match(missingImport.example ?? '', /import "fmt"/);
 
-  const loopHint = getGoErrorHint('Batas iterasi terlampaui (infinite loop)', 'for {}');
+  const loopRun = runGoCode('package main\nfunc main() { for {} }');
+  assert.equal(loopRun.errorCode, 'EXECUTION_LIMIT');
+  const loopHint = getGoErrorHint({
+    error: loopRun.error!,
+    errorCode: loopRun.errorCode,
+    errorMeta: loopRun.errorMeta,
+  });
   assert.match(loopHint.title, /infinite loop/i);
+
+  const divZeroRun = runGoCode('package main\nfunc main() { _ = 10 / 0 }');
+  assert.equal(divZeroRun.errorCode, 'DIVIDE_BY_ZERO');
+  const divZeroHint = getGoErrorHint({
+    error: divZeroRun.error!,
+    errorCode: divZeroRun.errorCode,
+  });
+  assert.match(divZeroHint.title, /nol/i);
+
+  const deadlockRun = runGoCode('package main\nfunc main() { ch := make(chan int); _ = <-ch }');
+  assert.equal(deadlockRun.errorCode, 'DEADLOCK');
+  const deadlockHint = getGoErrorHint({
+    error: deadlockRun.error!,
+    errorCode: deadlockRun.errorCode,
+  });
+  assert.match(deadlockHint.title, /deadlock/i);
 });
 
 test('Confetti engine: creates valid burst particles and safely handles non-DOM and reduced-motion environments', () => {

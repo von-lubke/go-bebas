@@ -27,7 +27,7 @@ import {
 import { CodingLesson, Lesson } from '../data/types';
 import { evaluateLessonCode, LessonEvaluationResult } from '../engine/evaluator';
 import { GoRunResult, runGoCode } from '../engine/interpreter';
-import { calculateLevel } from '../utils/progressStore';
+import { calculateLevel, SavedCodeEntry } from '../utils/progressStore';
 import { launchCelebrationConfetti } from '../utils/confetti';
 import { playErrorSound, playSuccessSound } from '../utils/soundEffects';
 import { extractImportedPackages } from '../utils/goAutocomplete';
@@ -40,7 +40,7 @@ interface LessonWorkspaceProps {
   lesson: Lesson;
   completedLessonIds: string[];
   xp: number;
-  savedCode: Record<string, string>;
+  savedCode: Record<string, SavedCodeEntry>;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
   onSelectLesson: (lessonId: string) => void;
@@ -77,7 +77,7 @@ export function LessonWorkspace({
 
   const codingLesson: CodingLesson | null = lesson.kind !== 'quiz' ? lesson : null;
   const currentCode = codingLesson
-    ? savedCode[codingLesson.id] ?? codingLesson.starterCode
+    ? savedCode[codingLesson.id]?.code ?? codingLesson.starterCode
     : '';
 
   useEffect(() => {
@@ -604,7 +604,11 @@ export function LessonWorkspace({
                           <div className="space-y-2.5">
                             <div className="text-rose-400">{runResult.error}</div>
                             {(() => {
-                              const hint = getGoErrorHint(runResult.error, currentCode);
+                              const hint = getGoErrorHint({
+                                error: runResult.error,
+                                errorCode: runResult.errorCode,
+                                errorMeta: runResult.errorMeta,
+                              });
                               return (
                                 <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-2.5 font-sans text-[11px] text-amber-200 space-y-1">
                                   <div className="font-semibold text-amber-300">

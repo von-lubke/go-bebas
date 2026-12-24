@@ -1,7 +1,12 @@
+export interface SavedCodeEntry {
+  code: string;
+  updatedAt: number;
+}
+
 export interface UserProgress {
   completedLessonIds: string[];
   xp: number;
-  savedCode: Record<string, string>;
+  savedCode: Record<string, SavedCodeEntry>;
   lastLessonId: string;
   theme: 'light' | 'dark';
 }
@@ -16,6 +21,28 @@ export const DEFAULT_PROGRESS: UserProgress = {
   theme: 'light',
 };
 
+export function parseSavedCode(raw: unknown): Record<string, SavedCodeEntry> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const result: Record<string, SavedCodeEntry> = {};
+  for (const [lessonId, value] of Object.entries(raw)) {
+    if (typeof value === 'string') {
+      result[lessonId] = { code: value, updatedAt: 0 };
+      continue;
+    }
+    if (value && typeof value === 'object' && !Array.isArray(value)) {
+      const candidate = value as { code?: unknown; updatedAt?: unknown };
+      if (typeof candidate.code === 'string') {
+        const ts =
+          typeof candidate.updatedAt === 'number' && Number.isFinite(candidate.updatedAt)
+            ? candidate.updatedAt
+            : 0;
+        result[lessonId] = { code: candidate.code, updatedAt: ts };
+      }
+    }
+  }
+  return result;
+}
+
 export function loadProgress(): UserProgress {
   if (typeof window === 'undefined') return { ...DEFAULT_PROGRESS };
   try {
@@ -25,7 +52,7 @@ export function loadProgress(): UserProgress {
     return {
       completedLessonIds: Array.isArray(parsed.completedLessonIds) ? parsed.completedLessonIds : [],
       xp: typeof parsed.xp === 'number' ? parsed.xp : 0,
-      savedCode: parsed.savedCode && typeof parsed.savedCode === 'object' ? parsed.savedCode : {},
+      savedCode: parseSavedCode(parsed.savedCode),
       lastLessonId: typeof parsed.lastLessonId === 'string' ? parsed.lastLessonId : 'go-01-halo',
       theme: parsed.theme === 'dark' ? 'dark' : 'light',
     };
@@ -86,10 +113,22 @@ export function mergeProgress(
     xp = Math.max(local.xp, remote.xp);
   }
 
-  const savedCode: Record<string, string> = {
-    ...remote.savedCode,
-    ...local.savedCode,
-  };
+  const savedCode: Record<string, SavedCodeEntry> = {};
+  const allLessonIds = new Set([
+    ...Object.keys(remote.savedCode),
+    ...Object.keys(local.savedCode),
+  ]);
+  for (const id of allLessonIds) {
+    const localEntry = local.savedCode[id];
+    const remoteEntry = remote.savedCode[id];
+    if (localEntry && remoteEntry) {
+      savedCode[id] = remoteEntry.updatedAt > localEntry.updatedAt ? remoteEntry : localEntry;
+    } else if (localEntry) {
+      savedCode[id] = localEntry;
+    } else if (remoteEntry) {
+      savedCode[id] = remoteEntry;
+    }
+  }
 
   const lastLessonId =
     remote.completedLessonIds.length > local.completedLessonIds.length
@@ -104,4 +143,3 @@ export function mergeProgress(
     theme: local.theme,
   };
 }
-

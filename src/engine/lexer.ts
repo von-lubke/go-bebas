@@ -1,16 +1,7 @@
+import { GoSyntaxError } from './errors';
 import { KEYWORDS, Token, TokenType } from './tokens';
 
-export class GoSyntaxError extends Error {
-  line: number;
-  col: number;
-
-  constructor(message: string, line: number, col: number) {
-    super(`Baris ${line}: ${message}`);
-    this.name = 'GoSyntaxError';
-    this.line = line;
-    this.col = col;
-  }
-}
+export { GoSyntaxError };
 
 const ASI_TOKENS = new Set<TokenType>([
   'IDENT',
@@ -101,7 +92,7 @@ export function tokenizeGo(source: string): Token[] {
         advance();
       }
       if (!closed) {
-        throw new GoSyntaxError('Komentar blok /* tidak ditutup dengan */', startLine, startCol);
+        throw new GoSyntaxError('Komentar blok /* tidak ditutup dengan */', startLine, startCol, 'UNCLOSED_LITERAL');
       }
       if (sawNewline) {
         pushSemiIfNeeded(line, col);
@@ -124,11 +115,11 @@ export function tokenizeGo(source: string): Token[] {
           break;
         }
         if (c === '\n') {
-          throw new GoSyntaxError('String tidak ditutup sebelum akhir baris', startLine, startCol);
+          throw new GoSyntaxError('String tidak ditutup sebelum akhir baris', startLine, startCol, 'UNCLOSED_LITERAL');
         }
         if (c === '\\') {
           if (pos >= len) {
-            throw new GoSyntaxError('Escape sequence tidak lengkap', line, col);
+            throw new GoSyntaxError('Escape sequence tidak lengkap', line, col, 'UNCLOSED_LITERAL');
           }
           const esc = advance();
           switch (esc) {
@@ -148,7 +139,7 @@ export function tokenizeGo(source: string): Token[] {
         }
       }
       if (!closed) {
-        throw new GoSyntaxError('String literal tidak ditutup dengan tanda kutip "', startLine, startCol);
+        throw new GoSyntaxError('String literal tidak ditutup dengan tanda kutip "', startLine, startCol, 'UNCLOSED_LITERAL');
       }
       tokens.push({ type: 'STRING', value: str, line: startLine, col: startCol });
       continue;
@@ -170,7 +161,7 @@ export function tokenizeGo(source: string): Token[] {
         }
       }
       if (!closed) {
-        throw new GoSyntaxError('Raw string tidak ditutup dengan backtick `', startLine, startCol);
+        throw new GoSyntaxError('Raw string tidak ditutup dengan backtick `', startLine, startCol, 'UNCLOSED_LITERAL');
       }
       tokens.push({ type: 'STRING', value: str, line: startLine, col: startCol });
       continue;
@@ -196,7 +187,7 @@ export function tokenizeGo(source: string): Token[] {
         val = advance();
       }
       if (peek() !== "'") {
-        throw new GoSyntaxError("Rune literal harus ditutup dengan tanda kutip tunggal '", startLine, startCol);
+        throw new GoSyntaxError("Rune literal harus ditutup dengan tanda kutip tunggal '", startLine, startCol, 'UNCLOSED_LITERAL');
       }
       advance();
       tokens.push({ type: 'RUNE', value: val, line: startLine, col: startCol });

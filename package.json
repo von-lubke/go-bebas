@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
-    "test": "tsx --test src/engine/goInterpreter.test.ts"
+    "test": "tsx --test src/engine/goInterpreter.test.ts",
+    "test:diff": "tsx --test src/engine/differential.test.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",

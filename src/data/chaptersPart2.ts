@@ -5,21 +5,25 @@ export const CHAPTERS_PART_2: Chapter[] = [
     id: 'bab-5',
     number: 5,
     title: 'Perulangan (Loops)',
-    subtitle: 'Ulangi tugas secara efisien — di Go, hanya ada satu kata kunci: for.',
+    subtitle: 'Ulangi pekerjaan di program dengan satu kata kunci saja di Go, yaitu for.',
     lessons: [
       {
         id: 'go-16-for-klasik',
         number: 16,
         chapterId: 'bab-5',
         title: 'Perulangan for Klasik',
-        summary: 'Pelajari sintaks for dengan inisialisasi, kondisi, dan post-statement.',
+        summary: 'Pelajari cara mengulang perintah dengan nilai awal, syarat lanjut, dan pembaruan angka.',
         kind: 'lesson',
         xp: 20,
         estimatedMinutes: 5,
         sections: [
           {
-            heading: 'Satu Kata Kunci untuk Semua Loop',
-            body: 'Go tidak memiliki `while` atau `do-while` terpisah — semuanya ditulis dengan `for`! Bentuk paling umum terdiri dari 3 bagian: nilai awal, kondisi berhenti, dan pembaruan.',
+            heading: 'Mengapa kita butuh perulangan?',
+            body: 'Bayangkan kamu harus menulis nomor halaman dari 1 sampai 100. Kamu tentu tidak ingin menyalin baris kode yang sama sebanyak 100 kali.\n\nPerulangan membantu komputer mengerjakan tugas berulang secara otomatis. Di Go, tidak ada kata kunci `while` atau `do-while` terpisah, karena semua perulangan memakai `for`.',
+          },
+          {
+            heading: 'Tiga bagian perulangan for',
+            body: 'Bentuk paling umum dari `for` memiliki 3 bagian yang dipisah tanda titik koma `;`:\n- **Nilai awal** (`i := 1`) dijalankan sekali sebelum putaran pertama.\n- **Syarat lanjut** (`i <= 5`) dicek sebelum tiap putaran. Selama nilainya benar loop terus berjalan, dan saat salah loop berhenti.\n- **Pembaruan** (`i++`) menambah nilai `i` sebanyak `1` setelah tiap putaran.\n\nKesalahan yang sering terjadi pada pemula adalah menulis `i < n` padahal ingin menghitung sampai `n`. Jika memakai `<`, angka `n` tidak ikut dihitung.',
             codeExample: `for i := 1; i <= 5; i++ {
     fmt.Println("Langkah ke-", i)
 }`,
@@ -27,9 +31,9 @@ export const CHAPTERS_PART_2: Chapter[] = [
         ],
         taskTitle: 'Jumlahkan angka 1 sampai N',
         taskSteps: [
-          'Baca bilangan bulat `n` dari input (`fmt.Scan(&n)`).',
-          'Gunakan perulangan `for` untuk menjumlahkan seluruh angka dari `1` sampai `n`.',
-          'Cetak total penjumlahannya.',
+          'Program sudah menyiapkan variabel `n` dan membacanya dari input dengan `fmt.Scan(&n)`.',
+          'Gunakan perulangan `for` dari `1` sampai `n` (pakai `<=` agar angka `n` ikut dihitung).',
+          'Tambahkan nilai `i` ke `total` di setiap putaran, lalu biarkan `fmt.Println(total)` mencetak hasilnya.',
         ],
         defaultStdin: '5',
         starterCode: `package main
@@ -62,8 +66,9 @@ func main() {
     fmt.Println(total)
 }`,
         hints: [
-          'Gunakan `for i := 1; i <= n; i++` dan tambahkan `total += i` di dalamnya.',
-          'Jika `n = 5`, hasilnya `1+2+3+4+5 = 15`.',
+          'Tulis kepala perulangan `for i := 1; i <= n; i++ { }` tepat di bawah `total := 0`.',
+          'Di dalam kurung kurawal, tulis `total += i`. Bentuk ini sama dengan `total = total + i`.',
+          'Coba telusuri jika `n = 5`. Program menghitung `1 + 2 + 3 + 4 + 5`, lalu mencetak `15`.',
         ],
         testCases: [
           {
@@ -71,8 +76,8 @@ func main() {
             label: 'n = 5 -> 15',
             stdin: '5',
             expectedOutput: '15',
-            requiredCodePattern: {
-              regex: '\\bfor\\b',
+            requiredCodeCheck: {
+              ast: { kind: 'forLoop' },
               message: 'Gunakan perulangan for untuk menghitung jumlah.',
             },
           },
@@ -85,14 +90,18 @@ func main() {
         number: 17,
         chapterId: 'bab-5',
         title: 'For Gaya While, break, dan continue',
-        summary: 'Kendalikan alur loop dengan continue untuk melompati dan break untuk berhenti.',
+        summary: 'Ubah alur perulangan memakai continue untuk melewati giliran dan break untuk berhenti.',
         kind: 'lesson',
         xp: 25,
         estimatedMinutes: 5,
         sections: [
           {
-            heading: 'For dengan Kondisi Saja (Gaya While)',
-            body: 'Kamu bisa menulis `for kondisi { ... }` layaknya `while` di bahasa lain. Selain itu:\n- `continue` melompati iterasi saat ini dan lanjut ke putaran berikutnya.\n- `break` langsung keluar dari perulangan.',
+            heading: 'For gaya while, continue, dan break',
+            body: 'Kamu bisa menulis `for kondisi { ... }` tanpa nilai awal dan pembaruan. Bentuk ini bekerja seperti `while` di bahasa lain, yaitu terus berjalan selama syaratnya benar.\n\nSelain itu, ada dua kata kunci untuk mengatur alur putaran:\n- `continue` melompati sisa kode pada putaran saat ini, lalu langsung lanjut ke putaran berikutnya.\n- `break` menghentikan seluruh perulangan saat itu juga, seperti saat kamu sudah menemukan barang yang dicari.',
+          },
+          {
+            heading: 'Membaca contoh alur loop',
+            body: 'Pada contoh di bawah, saat `i == 3`, `continue` membuat `fmt.Println(i)` dilewati sehingga angka `3` tidak tercetak. Saat `i == 5`, `break` langsung mengakhiri perulangan sehingga angka `5` dan `6` tidak diproses.\n\nHati-hati saat memakai gaya `while`. Jika kamu lupa mengubah variabel syarat di dalam loop, program akan berulang terus tanpa berhenti.',
             codeExample: `for i := 1; i <= 6; i++ {
     if i == 3 {
         continue // lewati 3
@@ -107,10 +116,10 @@ func main() {
         ],
         taskTitle: 'Cetak angka ganjil sampai batas N',
         taskSteps: [
-          'Baca angka bulat `n` dari input.',
-          'Lakukan loop dari `1` sampai `n`.',
-          'Lewati semua bilangan genap (`if i%2 == 0 { continue }`).',
-          'Cetak setiap bilangan ganjil di baris masing-masing.',
+          'Program sudah membaca angka bulat `n` dari input.',
+          'Buat perulangan `for` dari `i := 1` sampai `i <= n`.',
+          'Periksa apakah `i` genap dengan `i%2 == 0`. Jika benar, jalankan `continue` untuk melewati angka itu.',
+          'Cetak setiap bilangan ganjil di baris baru dengan `fmt.Println(i)`.',
         ],
         defaultStdin: '8',
         starterCode: `package main
@@ -140,8 +149,9 @@ func main() {
     }
 }`,
         hints: [
-          'Di dalam `for i := 1; i <= n; i++`, cek `if i%2 == 0 { continue }`.',
-          'Setelah blok `if`, cetak `fmt.Println(i)`.',
+          'Tulis `for i := 1; i <= n; i++ {`.',
+          'Periksa angka genap terlebih dahulu dengan `if i%2 == 0 { continue }`. Tanda `%` mengambil sisa pembagian, jadi angka genap selalu bersisa `0` saat dibagi `2`.',
+          'Di bawah blok `if`, tulis `fmt.Println(i)`. Karena `continue` langsung melompat ke putaran berikutnya, baris ini hanya berjalan untuk angka ganjil.',
         ],
         testCases: [
           {
@@ -149,8 +159,8 @@ func main() {
             label: 'n = 8 -> 1, 3, 5, 7',
             stdin: '8',
             expectedOutput: '1\n3\n5\n7',
-            requiredCodePattern: {
-              regex: '\\bcontinue\\b',
+            requiredCodeCheck: {
+              ast: { kind: 'branch', keyword: 'continue' },
               message: 'Latih penggunaan kata kunci continue pada latihan ini.',
             },
           },
@@ -162,21 +172,26 @@ func main() {
         number: 18,
         chapterId: 'bab-5',
         title: 'Tantangan Bab 5: FizzBuzz Klasik',
-        summary: 'Selesaikan soal wawancara pemrograman paling legendaris menggunakan Go.',
+        summary: 'Latih gabungan perulangan for dan kondisi if pada soal klasik FizzBuzz.',
         kind: 'challenge',
         xp: 40,
         estimatedMinutes: 7,
         sections: [
           {
-            heading: 'Aturan FizzBuzz',
-            body: 'Untuk setiap angka `i` dari `1` sampai `n`:\n- Jika habis dibagi **3 dan 5**, cetak `FizzBuzz`\n- Jika hanya habis dibagi **3**, cetak `Fizz`\n- Jika hanya habis dibagi **5**, cetak `Buzz`\n- Selain itu, cetak angkanya sendiri',
+            heading: 'Memahami aturan FizzBuzz',
+            body: 'Dalam FizzBuzz, kamu memeriksa setiap angka `i` dari `1` sampai `n`. Istilah **habis dibagi** artinya sisa pembagiannya `0`, yang di Go dicek memakai tanda `%`.\n- Jika habis dibagi **3 dan 5**, cetak `FizzBuzz`.\n- Jika hanya habis dibagi **3**, cetak `Fizz`.\n- Jika hanya habis dibagi **5**, cetak `Buzz`.\n- Selain itu, cetak angkanya sendiri.',
+          },
+          {
+            heading: 'Mengapa urutan if sangat penting?',
+            body: 'Go hanya menjalankan cabang `if` pertama yang bernilai benar. Jika kamu mengecek `i%3 == 0` lebih dulu, angka `15` akan mencetak `Fizz` dan tidak pernah sampai ke pengecekan `FizzBuzz`.\n\nKarena itu, selalu taruh kondisi yang paling ketat (`i%3 == 0 && i%5 == 0`) di baris paling atas.',
           },
         ],
         taskTitle: 'Implementasikan FizzBuzz 1 sampai N',
         taskSteps: [
-          'Baca `n` (`int`) dari input.',
-          'Loop dari `1` hingga `n` dan cetak output FizzBuzz setiap baris.',
-          'Tips: Periksa kondisi kelipatan 3 dan 5 (`i%15 == 0`) paling awal!',
+          'Program sudah membaca bilangan bulat `n` dari input.',
+          'Buat perulangan `for` dari `1` sampai `n`.',
+          'Periksa kelipatan `3` dan `5` paling awal (`i%3 == 0 && i%5 == 0` atau `i%15 == 0`), lalu cetak `FizzBuzz`.',
+          'Setelah itu periksa kelipatan `3` (`Fizz`), lalu kelipatan `5` (`Buzz`), dan selain itu cetak angka `i`.',
         ],
         defaultStdin: '15',
         starterCode: `package main
@@ -211,8 +226,9 @@ func main() {
     }
 }`,
         hints: [
-          'Urutan pengecekan sangat penting: cek `i%3 == 0 && i%5 == 0` terlebih dahulu sebelum mengecek 3 atau 5 secara terpisah.',
-          'Gunakan `fmt.Println("FizzBuzz")`, `"Fizz"`, `"Buzz"`, atau `fmt.Println(i)`.',
+          'Mulai perulangan dengan `for i := 1; i <= n; i++`.',
+          'Tulis cabang pertama `if i%3 == 0 && i%5 == 0 { fmt.Println("FizzBuzz") }`.',
+          'Lanjutkan dengan `else if i%3 == 0 { fmt.Println("Fizz") }`, lalu `else if i%5 == 0 { fmt.Println("Buzz") }`, dan tutup dengan `else { fmt.Println(i) }`.',
         ],
         testCases: [
           {
@@ -235,21 +251,25 @@ func main() {
     id: 'bab-6',
     number: 6,
     title: 'Fungsi (Functions)',
-    subtitle: 'Pecah program menjadi fungsi modular, multiple return, variadik, dan defer.',
+    subtitle: 'Bagi program menjadi fungsi kecil yang rapi, kembalikan banyak nilai, pakai variadik, dan defer.',
     lessons: [
       {
         id: 'go-19-fungsi-dasar',
         number: 19,
         chapterId: 'bab-6',
         title: 'Membuat Fungsi dengan Parameter & Return',
-        summary: 'Tulis fungsi yang dapat digunakan ulang untuk menghitung dan mengembalikan nilai.',
+        summary: 'Tulis blok kode bernama yang bisa menerima input dan mengembalikan hasil.',
         kind: 'lesson',
         xp: 25,
         estimatedMinutes: 5,
         sections: [
           {
-            heading: 'Anatomi Fungsi di Go',
-            body: 'Di Go, tipe parameter ditulis **setelah** nama parameter, dan tipe nilai kembali (return type) ditulis setelah kurung parameter. Jika dua parameter berurutan bertipe sama, kamu boleh menyingkatnya menjadi `(a, b int)`.',
+            heading: 'Fungsi itu seperti mesin pembuat jus',
+            body: 'Bayangkan sebuah fungsi sebagai mesin pembuat jus. Kamu memasukkan buah, mesin memprosesnya, lalu keluar segelas jus.\n- **Parameter** adalah bahan masukan yang kamu kirim ke dalam fungsi.\n- **Return** adalah hasil yang dikirim kembali oleh fungsi ke pemanggilnya.\n\nDengan fungsi, kamu bisa menulis satu logika lalu memakainya berulang kali di tempat berbeda.',
+          },
+          {
+            heading: 'Menulis fungsi di Go',
+            body: 'Di Go, tipe parameter ditulis **setelah** nama parameter. Jika dua parameter yang berurutan memiliki tipe sama, kamu boleh menyingkatnya menjadi `(a, b int)`. Tipe nilai kembali ditulis setelah kurung tutup parameter.\n\nJangan lupa menulis kata kunci `return` di dalam fungsi yang memiliki tipe nilai kembali. Jika `return` tertinggal, Go akan menolak menjalankan kode.',
             codeExample: `func tambah(a, b int) int {
     return a + b
 }
@@ -262,8 +282,9 @@ func main() {
         ],
         taskTitle: 'Buat fungsi luasPersegiPanjang',
         taskSteps: [
-          'Buat fungsi `func luasPersegiPanjang(panjang, lebar int) int` yang mengembalikan `panjang * lebar`.',
-          'Di dalam `main()`, baca dua bilangan `p` dan `l` dari input, lalu cetak `luasPersegiPanjang(p, l)`.',
+          'Buat fungsi `luasPersegiPanjang` di atas `func main()` dengan parameter `panjang, lebar int` dan nilai kembali `int`.',
+          'Di dalam tubuh fungsi, kembalikan hasil perkalian `panjang * lebar`.',
+          'Fungsi `main()` sudah membaca `p` dan `l` dari input lalu mencetak `luasPersegiPanjang(p, l)`.',
         ],
         defaultStdin: '7 4',
         starterCode: `package main
@@ -292,8 +313,9 @@ func main() {
     fmt.Println(luasPersegiPanjang(p, l))
 }`,
         hints: [
-          'Tulis di atas `func main()`: `func luasPersegiPanjang(panjang, lebar int) int { ... }`.',
-          'Di dalam tubuh fungsi, kembalikan `return panjang * lebar`.',
+          'Mulai dengan kerangka `func luasPersegiPanjang(panjang, lebar int) int { }` di luar `func main()`.',
+          'Di dalam kurung kurawal, tulis `return panjang * lebar`.',
+          'Pastikan ejaan nama fungsi persis `luasPersegiPanjang`, termasuk huruf besar dan kecilnya.',
         ],
         testCases: [
           {
@@ -301,8 +323,8 @@ func main() {
             label: '7 x 4 = 28',
             stdin: '7 4',
             expectedOutput: '28',
-            requiredCodePattern: {
-              regex: 'func\\s+luasPersegiPanjang\\s*\\(',
+            requiredCodeCheck: {
+              ast: { kind: 'funcDecl', name: 'luasPersegiPanjang' },
               message: 'Pastikan kamu mendefinisikan fungsi bernama luasPersegiPanjang.',
             },
           },
@@ -314,14 +336,18 @@ func main() {
         number: 20,
         chapterId: 'bab-6',
         title: 'Multiple Return & Error Handling',
-        summary: 'Kuasai ciri khas Go: mengembalikan nilai sekaligus error dari sebuah fungsi.',
+        summary: 'Pelajari kebiasaan khas Go, yaitu mengembalikan hasil sekaligus pesan error dari satu fungsi.',
         kind: 'lesson',
         xp: 30,
         estimatedMinutes: 6,
         sections: [
           {
-            heading: 'Mengembalikan Lebih dari Satu Nilai',
-            body: 'Fungsi di Go bisa mengembalikan 2 nilai atau lebih sekaligus! Pola paling terkenal di ekosistem Go adalah `(hasil, error)`. Jika berhasil, kembalikan `nil` untuk error; jika gagal, kembalikan `errors.New("pesan")`.',
+            heading: 'Mengembalikan dua hal sekaligus',
+            body: 'Bayangkan kamu memesan makanan ke pelayan. Pelayan bisa pulang membawa makanan yang berhasil dibuat, atau membawa catatan bahwa bahannya habis.\n\nDi Go, satu fungsi bisa mengembalikan dua nilai sekaligus (**multiple return**). Cara ini dipakai untuk **error handling**, yaitu menangani masalah dengan tenang agar program tidak berhenti mendadak. Nilai `nil` artinya kosong atau tidak ada error.',
+          },
+          {
+            heading: 'Pola hasil dan error di Go',
+            body: 'Tulis kedua tipe nilai kembali di dalam tanda kurung, seperti `(float64, error)`. Saat terjadi kesalahan, kembalikan nilai awal (`0`) bersama `errors.New("pesan")`. Saat berhasil, kembalikan hasil hitungan bersama `nil`.\n\nHati-hati pada urutan nilainya. Jumlah dan urutan data setelah `return` harus selalu cocok dengan tipe di dalam tanda kurung.',
             codeExample: `import (
     "errors"
     "fmt"
@@ -340,7 +366,7 @@ func bagi(a, b float64) (float64, error) {
           'Lengkapi fungsi `bagi(a, b float64) (float64, error)`.',
           'Jika `b == 0`, kembalikan `0, errors.New("pembagi tidak boleh nol")`.',
           'Jika `b != 0`, kembalikan `a / b, nil`.',
-          'Di `main()`, baca `a` dan `b`, panggil `bagi(a, b)`. Jika `err != nil`, cetak `Error: <pesan error>`, jika berhasil cetak hasilnya dengan `%.2f`.',
+          'Fungsi `main()` sudah memanggil `bagi(a, b)`. Saat error, outputnya `Error: pembagi tidak boleh nol`. Saat berhasil, outputnya berformat dua angka desimal seperti `2.50`.',
         ],
         defaultStdin: '10 4',
         starterCode: `package main
@@ -392,8 +418,9 @@ func main() {
     fmt.Printf("%.2f\\n", hasil)
 }`,
         hints: [
-          'Di dalam `bagi`: `if b == 0 { return 0, errors.New("pembagi tidak boleh nol") }`.',
-          'Jika tidak nol, kembalikan `return a / b, nil`.',
+          'Cek pembagi nol dulu dengan `if b == 0 { return 0, errors.New("pembagi tidak boleh nol") }`.',
+          'Pastikan teks pesan error persis `"pembagi tidak boleh nol"` dengan huruf kecil semua.',
+          'Di bawah blok `if`, tulis `return a / b, nil` untuk kasus normal.',
         ],
         testCases: [
           { id: 'tc-1', label: '10 / 4 = 2.50', stdin: '10 4', expectedOutput: '2.50' },
@@ -405,14 +432,14 @@ func main() {
         number: 21,
         chapterId: 'bab-6',
         title: 'Fungsi Variadik (...int) & defer',
-        summary: 'Terima jumlah argumen fleksibel dengan ... dan tunda eksekusi dengan defer.',
+        summary: 'Terima jumlah argumen yang bebas dengan ... dan tunda satu perintah dengan defer.',
         kind: 'lesson',
         xp: 25,
         estimatedMinutes: 5,
         sections: [
           {
-            heading: 'Fungsi Variadik',
-            body: 'Tambahkan `...` sebelum tipe parameter agar fungsi bisa menerima berapa pun argumen. Di dalam fungsi, parameter tersebut berperilaku seperti slice!',
+            heading: 'Fungsi variadik untuk argumen bebas jumlah',
+            body: 'Bayangkan sebuah keranjang belanja. Kamu bisa memasukkan 2 buah atau 10 buah ke dalam keranjang yang sama.\n\nFungsi **variadik** adalah fungsi yang boleh menerima jumlah argumen yang tidak tetap. Cukup tambahkan tanda `...` sebelum tipe parameter (`angka ...int`). Di dalam fungsi, Go memperlakukan `angka` seperti **slice**, yaitu daftar data yang bisa kamu telusuri dengan `for _, v := range angka`.',
             codeExample: `func jumlahkan(angka ...int) int {
     total := 0
     for _, v := range angka {
@@ -423,14 +450,15 @@ func main() {
 // Bisa dipanggil: jumlahkan(1, 2) atau jumlahkan(1, 2, 3, 4)`,
           },
           {
-            heading: 'Kata Kunci defer',
-            body: '`defer` menunda eksekusi suatu fungsi hingga fungsi pembungkusnya selesai berjalan (urutan LIFO / terakhir masuk, pertama keluar). Sangat berguna untuk membersihkan resource.',
+            heading: 'Menunda perintah dengan defer',
+            body: 'Kata kunci `defer` menunda satu perintah agar tidak langsung dijalankan saat itu juga. Go menyimpannya, lalu menjalankannya tepat sebelum fungsi pembungkusnya selesai.\n\nJika ada beberapa `defer`, Go menjalankannya dengan urutan **LIFO** (terakhir masuk, pertama keluar), seperti tumpukan piring di dapur di mana piring paling atas diambil lebih dulu. Fitur ini membantu merapikan tugas penutup di akhir fungsi.',
           },
         ],
         taskTitle: 'Buat fungsi cariMaks variadik',
         taskSteps: [
-          'Lengkapi fungsi `cariMaks(angka ...int) int` yang mengembalikan angka terbesar dari seluruh argumen.',
-          'Program `main()` akan mencetak hasil `cariMaks(3, 9, 2, 15, 7)` dan `cariMaks(-5, -2, -10)`.',
+          'Lengkapi fungsi `cariMaks(angka ...int) int` untuk mencari dan mengembalikan angka terbesar dari semua argumen.',
+          'Asumsikan minimal ada 1 angka yang dikirim ke fungsi.',
+          'Di `main()`, sudah ada `defer fmt.Println("Selesai")`. Output harus menampilkan `15`, lalu `-2`, dan terakhir `Selesai`.',
         ],
         starterCode: `package main
 
@@ -466,9 +494,9 @@ func main() {
     fmt.Println(cariMaks(-5, -2, -10))
 }`,
         hints: [
-          'Mulai dengan `maks := angka[0]` (jangan 0, agar tetap benar untuk bilangan negatif!).',
-          'Loop dengan `for _, n := range angka`, jika `n > maks`, ubah `maks = n`.',
-          'Perhatikan `defer fmt.Println("Selesai")` akan otomatis tercetak di baris paling terakhir!',
+          'Simpan angka pertama sebagai patokan awal dengan `maks := angka[0]`. Jangan mulai dari `0`, karena jika semua angka bernilai negatif seperti `-5, -2, -10`, nilai terbesarnya bukan `0`.',
+          'Telusuri semua angka memakai `for _, n := range angka`. Di dalamnya, jika `n > maks`, ubah `maks = n`.',
+          'Setelah loop selesai, tulis `return maks`. Perintah `defer fmt.Println("Selesai")` di `main()` otomatis tercetak di baris paling terakhir.',
         ],
         testCases: [
           {
@@ -483,21 +511,26 @@ func main() {
         number: 22,
         chapterId: 'bab-6',
         title: 'Tantangan Bab 6: Statistik Nilai',
-        summary: 'Buat fungsi dengan multiple return untuk menghitung total dan rata-rata sekaligus.',
+        summary: 'Gunakan fungsi dengan dua nilai kembali untuk menghitung total dan rata-rata nilai.',
         kind: 'challenge',
         xp: 35,
         estimatedMinutes: 6,
         sections: [
           {
-            heading: 'Satu Fungsi, Dua Informasi',
-            body: 'Manfaatkan kemampuan multiple return Go untuk menghitung `total` (`int`) sekaligus `rataRata` (`float64`) dari sebuah slice angka.',
+            heading: 'Menghitung dua hasil dalam satu fungsi',
+            body: 'Kamu bisa menggabungkan **multiple return** dan perulangan untuk mengembalikan `total` (`int`) sekaligus `rataRata` (`float64`) dari satu slice angka.',
+          },
+          {
+            heading: 'Hati-hati saat membagi bilangan bulat',
+            body: 'Di Go, pembagian `int` dengan `int` akan membuang angka di belakang koma. Supaya rata-rata tetap akurat, ubah dulu `total` dan `len(data)` memakai `float64(...)` sebelum membagi.',
           },
         ],
         taskTitle: 'Hitung total dan rata-rata slice',
         taskSteps: [
-          'Buat fungsi `statistik(data []int) (int, float64)`.',
-          'Kembalikan jumlah seluruh elemen (`total`) dan rata-ratanya (`float64(total) / float64(len(data))`).',
-          'Cetak `Total: 300` dan `Rata-rata: 75.00` dari slice `[]int{80, 70, 90, 60}`.',
+          'Lengkapi fungsi `statistik(data []int) (int, float64)`.',
+          'Jumlahkan seluruh elemen di `data` ke variabel `total`.',
+          'Hitung rata-rata dengan `float64(total) / float64(len(data))`, lalu kembalikan `total` dan rata-rata tersebut.',
+          'Fungsi `main()` sudah memakai `[]int{80, 70, 90, 60}` dan mencetak `Total: 300` serta `Rata-rata: 75.00`.',
         ],
         starterCode: `package main
 
@@ -532,8 +565,9 @@ func main() {
     fmt.Printf("Total: %d\\nRata-rata: %.2f\\n", total, rata)
 }`,
         hints: [
-          'Jumlahkan semua elemen dalam loop `for _, v := range data { total += v }`.',
-          'Konversi `total` dan `len(data)` ke `float64` sebelum dibagi agar hasil desimalnya akurat.',
+          'Buat `total := 0`, lalu jumlahkan isi slice memakai `for _, v := range data { total += v }`.',
+          'Hitung `rata := float64(total) / float64(len(data))` supaya pembagian memakai tipe desimal.',
+          'Akhiri fungsi dengan `return total, rata`. Urutan ini harus cocok dengan `(int, float64)`.',
         ],
         testCases: [
           {
@@ -549,21 +583,25 @@ func main() {
     id: 'bab-7',
     number: 7,
     title: 'Array, Slice & Map',
-    subtitle: 'Kelola kumpulan data dinamis dengan slice, for range, dan map key-value.',
+    subtitle: 'Simpan kumpulan data yang bisa bertambah dengan slice, for range, dan map.',
     lessons: [
       {
         id: 'go-23-slice',
         number: 23,
         chapterId: 'bab-7',
         title: 'Slice, append, dan Slicing',
-        summary: 'Pelajari struktur koleksi paling penting di Go: slice dinamis.',
+        summary: 'Kenali slice, daftar data di Go yang ukurannya bisa bertambah saat program berjalan.',
         kind: 'lesson',
         xp: 25,
         estimatedMinutes: 5,
         sections: [
           {
-            heading: 'Kenapa Developer Go Lebih Suka Slice?',
-            body: 'Array di Go memiliki ukuran tetap (`[3]int`), sedangkan **slice** (`[]int`) ukurannya bisa bertambah secara dinamis menggunakan `append(slice, itemBaru)`. Gunakan `len(slice)` untuk mengetahui jumlah elemennya.',
+            heading: 'Array tetap, slice bisa tumbuh',
+            body: 'Bayangkan kotak telur dengan 6 lubang tetap. Itulah **array** di Go (`[6]int`), karena jumlah isinya tidak bisa ditambah lagi.\n\nBerbeda dengan array, **slice** (`[]int`) seperti daftar belanja di kertas. Tanda kurung sikunya kosong karena ukurannya bebas bertambah saat program berjalan.',
+          },
+          {
+            heading: 'Menambah data dan mengambil sebagian isi',
+            body: 'Gunakan `append(slice, itemBaru)` untuk menambah elemen, dan `len(slice)` untuk melihat jumlah elemennya. Kamu juga bisa memotong sebagian isi dengan `buah[1:3]`, artinya ambil dari indeks `1` sampai tepat sebelum indeks `3`.\n\nKesalahan pemula yang paling sering terjadi adalah lupa menyimpan hasil `append` kembali ke variabel (`buah = append(...)`). Selain itu, ingat bahwa indeks selalu dimulai dari `0`, sehingga elemen terakhir ada di `len(slice)-1`.',
             codeExample: `buah := []string{"Apel", "Mangga"}
 buah = append(buah, "Jeruk")
 fmt.Println(len(buah)) // 3
@@ -572,10 +610,10 @@ fmt.Println(buah[1:3]) // [Mangga Jeruk]`,
         ],
         taskTitle: 'Kelola daftar tugas dengan slice',
         taskSteps: [
-          'Mulai dari `tugas := []string{"Belajar Go", "Latihan Kode"}`.',
-          'Tambahkan `"Buat Proyek"` ke `tugas` menggunakan `append`.',
-          'Cetak jumlah tugas (`len(tugas)`) di baris pertama.',
-          'Cetak elemen terakhir (`tugas[len(tugas)-1]`) di baris kedua.',
+          'Slice awal `tugas` sudah berisi `"Belajar Go"` dan `"Latihan Kode"`.',
+          'Tambahkan `"Buat Proyek"` ke `tugas` memakai `append`.',
+          'Cetak jumlah tugas (`len(tugas)`) di baris pertama, sehingga tercetak `3`.',
+          'Cetak elemen terakhir (`tugas[len(tugas)-1]`) di baris kedua, sehingga tercetak `Buat Proyek`.',
         ],
         starterCode: `package main
 
@@ -598,16 +636,17 @@ func main() {
     fmt.Println(tugas[len(tugas)-1])
 }`,
         hints: [
-          'Jangan lupa menyimpan hasil `append` kembali ke variabel: `tugas = append(tugas, "Buat Proyek")`.',
-          'Indeks terakhir selalu `len(tugas) - 1`.',
+          'Simpan kembali hasil `append` ke variabel `tugas` dengan `tugas = append(tugas, "Buat Proyek")`.',
+          'Cetak panjang slice dengan `fmt.Println(len(tugas))`.',
+          'Karena indeks mulai dari `0`, elemen ke-3 ada di indeks `2`. Cetak dengan `fmt.Println(tugas[len(tugas)-1])`.',
         ],
         testCases: [
           {
             id: 'tc-1',
             label: 'Panjang 3 dan elemen terakhir Buat Proyek',
             expectedOutput: '3\nBuat Proyek',
-            requiredCodePattern: {
-              regex: '\\bappend\\s*\\(',
+            requiredCodeCheck: {
+              ast: { kind: 'call', name: 'append' },
               message: 'Gunakan fungsi bawaan append() untuk menambahkan elemen ke slice.',
             },
           },
@@ -618,14 +657,18 @@ func main() {
         number: 24,
         chapterId: 'bab-7',
         title: 'Iterasi Bersih dengan for range',
-        summary: 'Jelajahi setiap elemen slice dengan indeks dan nilainya secara langsung.',
+        summary: 'Telusuri isi slice satu per satu sambil mendapatkan posisi dan nilainya.',
         kind: 'lesson',
         xp: 25,
         estimatedMinutes: 5,
         sections: [
           {
-            heading: 'Menelusuri Slice dengan range',
-            body: '`for i, nilai := range slice` memberikan indeks `i` dan salinan elemen `nilai` pada tiap putaran. Jika tidak butuh indeksnya, ganti `i` dengan blank identifier `_`.',
+            heading: 'Menelusuri isi daftar satu per satu',
+            body: 'Membaca isi slice dengan `for range` itu seperti mengecek daftar barang dari atas ke bawah. Kamu tidak perlu mengatur penghitung `i` secara manual atau khawatir melewati batas panjang slice.',
+          },
+          {
+            heading: 'Indeks, salinan nilai, dan blank identifier',
+            body: 'Bentuk `for idx, b := range bahasa` memberi dua hal pada setiap putaran, yaitu nomor indeks (`idx`) dan salinan nilainya (`b`).\n\nGo melarang variabel yang dibuat tetapi tidak pernah dipakai. Jika kamu tidak butuh nomor indeksnya, ganti `idx` dengan **blank identifier** (`_`), yaitu penanda untuk membuang nilai yang tidak dipakai.',
             codeExample: `bahasa := []string{"Go", "Rust", "Python"}
 for idx, b := range bahasa {
     fmt.Printf("%d. %s\\n", idx+1, b)
@@ -634,10 +677,10 @@ for idx, b := range bahasa {
         ],
         taskTitle: 'Saring angka genap dari slice',
         taskSteps: [
-          'Diberikan `angka := []int{11, 20, 33, 42, 55, 68}`.',
-          'Buat slice kosong `genap := []int{}`.',
-          'Gunakan `for _, n := range angka` untuk menambahkan angka yang genap ke slice `genap`.',
-          'Cetak `genap` dengan `fmt.Println(genap)`.',
+          'Slice `angka` dan slice kosong `genap` sudah tersedia.',
+          'Gunakan `for _, n := range angka` untuk memeriksa setiap elemen.',
+          'Jika `n` habis dibagi `2` (`n%2 == 0`), tambahkan `n` ke slice `genap` memakai `append`.',
+          'Biarkan `fmt.Println(genap)` mencetak `[20 42 68]`.',
         ],
         starterCode: `package main
 
@@ -669,15 +712,17 @@ func main() {
     fmt.Println(genap)
 }`,
         hints: [
-          'Tulis `for _, n := range angka { if n%2 == 0 { genap = append(genap, n) } }`.',
+          'Tulis `for _, n := range angka { ... }`. Tanda `_` dipakai karena kita tidak membutuhkan nomor indeksnya.',
+          'Di dalam loop, cek `if n%2 == 0 { genap = append(genap, n) }`.',
+          'Pastikan hasil `append` disimpan kembali ke `genap`.',
         ],
         testCases: [
           {
             id: 'tc-1',
             label: 'Slice genap [20 42 68]',
             expectedOutput: '[20 42 68]',
-            requiredCodePattern: {
-              regex: '\\brange\\b',
+            requiredCodeCheck: {
+              ast: { kind: 'rangeLoop' },
               message: 'Gunakan kata kunci range untuk melakukan iterasi.',
             },
           },
@@ -688,14 +733,18 @@ func main() {
         number: 25,
         chapterId: 'bab-7',
         title: 'Map (Pasangan Key-Value)',
-        summary: 'Simpan, cari, periksa keberadaan key (comma-ok), dan hapus data dengan map.',
+        summary: 'Simpan data berpasangan seperti kamus, lalu cek keberadaan kunci dengan pola comma-ok.',
         kind: 'lesson',
         xp: 25,
         estimatedMinutes: 6,
         sections: [
           {
-            heading: 'Bekerja dengan Map',
-            body: 'Map menyimpan pasangan kunci dan nilai (`map[TipeKey]TipeValue`). Untuk mengecek apakah sebuah key benar-benar ada di map, gunakan pola **comma-ok**: `nilai, ada := m[key]`.',
+            heading: 'Map itu seperti kamus atau daftar harga',
+            body: 'Pada slice, kamu mencari data memakai nomor posisi seperti `0` atau `1`. Pada **map**, kamu menyimpan data berpasangan, seperti nama barang (**key** atau kunci) dan harganya (**value** atau nilai).\n\nJadi kamu bisa langsung mencari harga `"kopi"` tanpa harus menghafal nomor urutnya.',
+          },
+          {
+            heading: 'Mengecek key dengan pola comma-ok',
+            body: 'Tipe `map[string]int` berarti kunci bertipe `string` dan nilai bertipe `int`. Kamu menambah data dengan `stok["susu"] = 8` dan menghapusnya dengan `delete(stok, "teh")`.\n\nAda hal penting di Go. Jika kamu mencari kunci yang tidak ada, program tidak error, melainkan mengembalikan **zero value** (nilai bawaan, yaitu `0` untuk `int`). Supaya bisa membedakan stok yang benar-benar `0` dari kunci yang tidak ada, pakai pola **comma-ok** (`jumlah, ok := stok["kopi"]`). Variabel `ok` bernilai `true` jika kuncinya memang ada.',
             codeExample: `stok := map[string]int{
     "kopi": 10,
     "teh":  5,
@@ -710,10 +759,10 @@ if jumlah, ok := stok["kopi"]; ok {
         ],
         taskTitle: 'Cari harga menu di map',
         taskSteps: [
-          'Diberikan map `menu` berisi `"nasi": 15000`, `"mie": 12000`, `"teh": 5000`.',
-          'Baca string `pesanan` dari input (`fmt.Scan(&pesanan)`).',
-          'Cek menggunakan `harga, ok := menu[pesanan]`.',
-          'Jika `ok` benar, cetak `Harga: <harga>`. Jika tidak ada, cetak `Menu tidak tersedia`.',
+          'Map `menu` dan variabel input `pesanan` sudah tersedia.',
+          'Gunakan pola comma-ok `harga, ok := menu[pesanan]` untuk mengecek apakah pesanan ada di `menu`.',
+          'Jika `ok` bernilai `true`, cetak `Harga: <harga>`.',
+          'Jika `ok` bernilai `false`, cetak persis `Menu tidak tersedia`.',
         ],
         defaultStdin: 'mie',
         starterCode: `package main
@@ -754,8 +803,9 @@ func main() {
     }
 }`,
         hints: [
-          'Gunakan pola `harga, ok := menu[pesanan]` lalu `if ok { ... } else { ... }`.',
-          'Jika ditemukan, cetak `fmt.Println("Harga:", harga)`.',
+          'Tulis `if harga, ok := menu[pesanan]; ok {`.',
+          'Di dalam blok `if`, cetak `fmt.Println("Harga:", harga)`. Go otomatis memberi satu spasi antara `"Harga:"` dan angkanya.',
+          'Tambahkan blok `else { fmt.Println("Menu tidak tersedia") }` untuk pesanan yang tidak ada di map.',
         ],
         testCases: [
           { id: 'tc-1', label: 'Menu tersedia (mie)', stdin: 'mie', expectedOutput: 'Harga: 12000' },
@@ -768,21 +818,26 @@ func main() {
         number: 26,
         chapterId: 'bab-7',
         title: 'Tantangan Bab 7: Penghitung Frekuensi Kata',
-        summary: 'Gabungkan package strings, slice, dan map untuk menghitung kemunculan kata.',
+        summary: 'Gunakan slice dan map bersama untuk menghitung berapa kali setiap kata muncul.',
         kind: 'challenge',
         xp: 40,
         estimatedMinutes: 7,
         sections: [
           {
-            heading: 'Menghitung Frekuensi dengan Map',
-            body: 'Karena zero value dari `int` di map adalah `0`, di Go kamu bisa langsung menulis `hitung[kata]++` tanpa perlu mengecek apakah key sudah ada sebelumnya!',
+            heading: 'Menghitung kata seperti catatan turus',
+            body: 'Bayangkan kamu menghitung suara di papan tulis. Setiap kali sebuah kata muncul lagi, kamu cukup menambah satu garis di samping kata tersebut.',
+          },
+          {
+            heading: 'Mengapa hitung[kata]++ langsung bekerja?',
+            body: 'Perintah `make(map[string]int)` menyiapkan map kosong yang siap diisi. Karena **zero value** (nilai bawaan saat kunci belum ada) untuk `int` adalah `0`, saat kata muncul pertama kali nilainya otomatis dianggap `0`.\n\nLalu `hitung[kata]++` langsung menaikkannya menjadi `1`, tanpa perlu menulis `if` untuk mengecek dulu apakah kata itu sudah ada.',
           },
         ],
         taskTitle: 'Hitung frekuensi kata dalam daftar',
         taskSteps: [
-          'Diberikan slice `kata := []string{"go", "code", "go", "web", "go", "code"}`.',
-          'Buat `hitung := make(map[string]int)` dan hitung kemunculan setiap kata.',
-          'Cetak jumlah kemunculan kata `"go"`, `"code"`, dan `"web"` masing-masing satu baris:\n`go: 3`\n`code: 2`\n`web: 1`',
+          'Slice `daftar` dan map kosong `hitung` sudah tersedia.',
+          'Gunakan `for _, kata := range daftar` untuk menelusuri seluruh kata.',
+          'Tambahkan hitungan tiap kata memakai `hitung[kata]++`.',
+          'Baris cetak di bawah akan menampilkan `go: 3`, `code: 2`, dan `web: 1`.',
         ],
         starterCode: `package main
 
@@ -812,7 +867,9 @@ func main() {
     fmt.Printf("go: %d\\ncode: %d\\nweb: %d\\n", hitung["go"], hitung["code"], hitung["web"])
 }`,
         hints: [
-          'Cukup tulis 3 baris loop: `for _, kata := range daftar { hitung[kata]++ }`.',
+          'Buat perulangan `for _, kata := range daftar {`.',
+          'Di dalam loop, cukup tulis satu baris `hitung[kata]++`.',
+          'Tutup kurung kurawal. Baris `fmt.Printf` di bawah akan otomatis mencetak `go: 3`, `code: 2`, dan `web: 1`.',
         ],
         testCases: [
           {
@@ -828,21 +885,25 @@ func main() {
     id: 'bab-8',
     number: 8,
     title: 'Struct, Pointer & Method',
-    subtitle: 'Rancang tipe data kustom, pahami pointer memori, dan tambahkan perilaku lewat method.',
+    subtitle: 'Kelompokkan data dengan struct, ubah data asli dengan pointer, dan tambahkan perilaku lewat method.',
     lessons: [
       {
         id: 'go-27-struct',
         number: 27,
         chapterId: 'bab-8',
         title: 'Mengenal Struct',
-        summary: 'Kelompokkan beberapa field data terkait menjadi satu tipe kustom yang rapi.',
+        summary: 'Satukan beberapa data yang saling berkaitan ke dalam satu bentuk kustom bernama struct.',
         kind: 'lesson',
         xp: 25,
         estimatedMinutes: 5,
         sections: [
           {
-            heading: 'Mendefinisikan Struct',
-            body: 'Go tidak memakai `class` seperti Java/Python; Go memakai `struct` untuk menyusun struktur data. Kamu dapat mengakses field-nya memakai tanda titik `.`.',
+            heading: 'Struct itu seperti kartu identitas',
+            body: 'Bayangkan sebuah kartu identitas atau formulir. Di satu kartu, kamu menggabungkan beberapa data berbeda yang saling berhubungan, seperti judul buku (teks) dan jumlah halaman (angka).\n\nDi Go, cetakan formulir ini disebut **struct**, dan tiap kolom datanya disebut **field**. Go tidak memakai `class` seperti Java atau Python.',
+          },
+          {
+            heading: 'Cara membuat dan membaca struct',
+            body: 'Definisikan `type NamaStruct struct { ... }` di luar `func main()` supaya bisa dipakai oleh seluruh fungsi. Setelah itu, kamu bisa mengisi satu data baru (**instance**) dengan `Buku{Judul: "Belajar Go", Halaman: 240}`.\n\nUntuk membaca isi field, gunakan tanda titik `.`, misalnya `b.Judul`.',
             codeExample: `type Buku struct {
     Judul   string
     Halaman int
@@ -854,9 +915,9 @@ fmt.Println(b.Judul) // Belajar Go`,
         ],
         taskTitle: 'Buat struct Produk',
         taskSteps: [
-          'Definisikan `type Produk struct` dengan field `Nama string` dan `Harga int`.',
-          'Di `main()`, buat instance `p := Produk{Nama: "Keyboard", Harga: 350000}`.',
-          'Cetak `Keyboard - Rp350000` menggunakan `fmt.Printf`.',
+          'Definisikan `type Produk struct` di luar `func main()` dengan field `Nama string` dan `Harga int`.',
+          'Di dalam `main()`, buat instance `p := Produk{Nama: "Keyboard", Harga: 350000}`.',
+          'Cetak persis `Keyboard - Rp350000` memakai `fmt.Printf`.',
         ],
         starterCode: `package main
 
@@ -883,16 +944,17 @@ func main() {
     fmt.Printf("%s - Rp%d\\n", p.Nama, p.Harga)
 }`,
         hints: [
-          'Tulis `type Produk struct { Nama string; Harga int }` di luar `func main()`.',
-          'Buat variabel `p := Produk{Nama: "Keyboard", Harga: 350000}` lalu `fmt.Printf("%s - Rp%d\\n", p.Nama, p.Harga)`.',
+          'Di atas `func main()`, tulis `type Produk struct` dengan field `Nama string` dan `Harga int`.',
+          'Di dalam `main()`, buat variabel `p := Produk{Nama: "Keyboard", Harga: 350000}`.',
+          'Cetak memakai `fmt.Printf("%s - Rp%d\\n", p.Nama, p.Harga)`. Pastikan ada spasi di kiri dan kanan tanda `-`, serta tidak ada spasi setelah `Rp`.',
         ],
         testCases: [
           {
             id: 'tc-1',
             label: 'Struct Produk tercetak sesuai format',
             expectedOutput: 'Keyboard - Rp350000',
-            requiredCodePattern: {
-              regex: 'type\\s+Produk\\s+struct',
+            requiredCodeCheck: {
+              ast: { kind: 'structDecl', name: 'Produk' },
               message: 'Pastikan kamu mendefinisikan type Produk struct.',
             },
           },
@@ -903,14 +965,18 @@ func main() {
         number: 28,
         chapterId: 'bab-8',
         title: 'Pointer (& dan *) di Go',
-        summary: 'Ubah nilai variabel asli dari dalam fungsi menggunakan pointer.',
+        summary: 'Pahami perbedaan salinan nilai dan alamat memori agar fungsi bisa mengubah variabel asli.',
         kind: 'lesson',
         xp: 30,
         estimatedMinutes: 6,
         sections: [
           {
-            heading: 'Alamat Memori & Dereference',
-            body: 'Secara bawaan, Go menyalin nilai (*pass by value*) saat dikirim ke fungsi. Agar fungsi dapat mengubah variabel aslinya, kirim **pointer** (`&x` mengambil alamat, `*p` membaca/mengubah isi alamat).',
+            heading: 'Fotokopi vs dokumen asli dan alamat rumah',
+            body: 'Secara bawaan, saat kamu mengirim variabel ke fungsi, Go membuat **fotokopi** dari nilainya. Cara ini disebut **pass by value**. Jika fungsi mengubah fotokopi tersebut, dokumen aslimu tidak ikut berubah.\n\nSupaya fungsi bisa mengubah dokumen asli, kamu perlu memberikan alamat rumah tempat dokumen itu disimpan. Dalam pemrograman, penunjuk alamat memori ini disebut **pointer**.',
+          },
+          {
+            heading: 'Mengenal tanda & dan * di Go',
+            body: 'Ada dua tanda penting saat memakai pointer:\n- `&x` mengambil **alamat memori** tempat `x` disimpan.\n- `*int` pada parameter fungsi artinya "alamat yang menunjuk ke sebuah angka `int`".\n- `*n` di dalam fungsi disebut **dereference**, yaitu membuka alamat itu untuk membaca atau mengubah isi aslinya.\n\nKesalahan pemula yang umum adalah menulis `n = n * 2`. Itu gagal karena `n` adalah alamat, bukan angkanya. Tulis `*n = *n * 2`.',
             codeExample: `func gandakan(n *int) {
     *n = *n * 2
 }
@@ -924,8 +990,8 @@ func main() {
         ],
         taskTitle: 'Buat fungsi tukar (swap) dengan pointer',
         taskSteps: [
-          'Lengkapi `func tukar(a, b *int)` agar menukar nilai yang ditunjuk oleh pointer `a` dan `b`.',
-          'Di `main()`, variabel `x := 10` dan `y := 25` akan ditukar sehingga mencetak `25 10`.',
+          'Lengkapi `func tukar(a, b *int)` agar menukar nilai asli yang ditunjuk oleh pointer `a` dan `b`.',
+          'Di `main()`, variabel `x := 10` dan `y := 25` dikirim sebagai `&x` dan `&y`. Setelah ditukar, outputnya harus `25 10`.',
         ],
         starterCode: `package main
 
@@ -957,8 +1023,9 @@ func main() {
     fmt.Println(x, y)
 }`,
         hints: [
-          'Di Go kamu bisa menukar dua nilai sekaligus dalam satu baris: `*a, *b = *b, *a`.',
-          'Atau memakai variabel sementara: `temp := *a`, `*a = *b`, `*b = temp`.',
+          'Ingat bahwa `a` dan `b` menyimpan alamat, sedangkan `*a` dan `*b` adalah angkanya.',
+          'Di Go, kamu bisa menukar kedua nilai dalam satu baris dengan `*a, *b = *b, *a`.',
+          'Cara lain yang juga benar adalah memakai variabel sementara `temp := *a`, lalu `*a = *b`, lalu `*b = temp`.',
         ],
         testCases: [
           {
@@ -973,14 +1040,18 @@ func main() {
         number: 29,
         chapterId: 'bab-8',
         title: 'Method pada Struct',
-        summary: 'Pasangkan fungsi langsung ke struct menggunakan value receiver & pointer receiver.',
+        summary: 'Tempelkan fungsi langsung ke sebuah struct menggunakan value receiver dan pointer receiver.',
         kind: 'lesson',
         xp: 30,
         estimatedMinutes: 6,
         sections: [
           {
-            heading: 'Value Receiver vs Pointer Receiver',
-            body: 'Method adalah fungsi yang memiliki **receiver** di antara `func` dan nama method. Gunakan **pointer receiver** `(a *Akun)` jika method perlu mengubah field struct tersebut!',
+            heading: 'Method itu kemampuan yang menempel di struct',
+            body: 'Jika `struct` adalah kartu rekening atau dompet, **method** adalah aksi yang menempel langsung pada benda itu, seperti menyetor uang atau melihat saldo.\n\nKamu memanggil method memakai tanda titik setelah nama variabelnya, misalnya `rek.Setor(50000)`.',
+          },
+          {
+            heading: 'Value receiver vs pointer receiver',
+            body: 'Method memiliki **receiver**, yaitu bagian di antara `func` dan nama method yang menentukan struct pemiliknya. Ada dua jenis receiver:\n- **Value receiver** `(d Dompet)` menerima salinan (fotokopi) struct. Cocok untuk method yang hanya membaca data, seperti melihat saldo.\n- **Pointer receiver** `(d *Dompet)` menerima alamat memori struct asli. Wajib dipakai jika method perlu mengubah field struct, seperti `Tambah`.\n\nJika kamu lupa tanda `*` saat ingin mengubah data, hanya fotokopinya yang berubah dan saldo asli tetap sama.',
             codeExample: `type Dompet struct {
     Saldo int
 }
@@ -992,8 +1063,8 @@ func (d *Dompet) Tambah(jumlah int) {
         ],
         taskTitle: 'Tambahkan method Setor & Info pada Rekening',
         taskSteps: [
-          'Tambahkan method pointer receiver `func (r *Rekening) Setor(jumlah int)` yang menambah `r.Saldo`.',
-          'Tambahkan method `func (r Rekening) Info() string` yang mengembalikan format `fmt.Sprintf("%s: Rp%d", r.Pemilik, r.Saldo)`.',
+          'Tambahkan method dengan pointer receiver `func (r *Rekening) Setor(jumlah int)` yang menambah `r.Saldo`.',
+          'Tambahkan method dengan value receiver `func (r Rekening) Info() string` yang mengembalikan `fmt.Sprintf("%s: Rp%d", r.Pemilik, r.Saldo)`.',
           'Setelah `Setor(50000)` pada saldo awal `100000`, `fmt.Println(rek.Info())` harus mencetak `Rina: Rp150000`.',
         ],
         starterCode: `package main
@@ -1036,8 +1107,9 @@ func main() {
     fmt.Println(rek.Info())
 }`,
         hints: [
-          'Method `Setor` harus memakai pointer receiver `(r *Rekening)` agar perubahan `r.Saldo += jumlah` tersimpan!',
-          'Method `Info` mengembalikan `fmt.Sprintf("%s: Rp%d", r.Pemilik, r.Saldo)`.',
+          'Tulis `func (r *Rekening) Setor(jumlah int) { r.Saldo += jumlah }`. Tanda `*` membuat saldo asli ikut bertambah.',
+          'Tulis `func (r Rekening) Info() string { return fmt.Sprintf("%s: Rp%d", r.Pemilik, r.Saldo) }`.',
+          'Pastikan formatnya memiliki titik dua dan satu spasi sebelum `Rp`, tanpa spasi setelah `Rp`.',
         ],
         testCases: [
           {
@@ -1052,21 +1124,26 @@ func main() {
         number: 30,
         chapterId: 'bab-8',
         title: 'Tantangan Bab 8: Sistem Inventaris Mini',
-        summary: 'Gabungkan slice of struct, method, dan loop untuk menghitung total nilai aset.',
+        summary: 'Gabungkan slice berisi struct, method, dan loop untuk menghitung total nilai barang.',
         kind: 'challenge',
         xp: 45,
         estimatedMinutes: 8,
         sections: [
           {
-            heading: 'Proyek Mini Struktur Data',
-            body: 'Di aplikasi dunia nyata, kamu sering menyimpan daftar item dalam bentuk `[]Item` dan menghitung subtotal tiap item menggunakan method pada struct.',
+            heading: 'Daftar struct untuk data nyata',
+            body: 'Dalam aplikasi nyata, kamu jarang menyimpan satu barang saja. Biasanya data disimpan sebagai slice berisi banyak struct, seperti `[]Item`, mirip baris-baris pada tabel gudang.',
+          },
+          {
+            heading: 'Memakai method di dalam perulangan',
+            body: 'Menaruh hitungan `NilaiTotal()` sebagai method milik `Item` membuat `main()` lebih rapi dan mudah dibaca. Karena `NilaiTotal()` hanya membaca `Harga` dan `Stok` tanpa mengubahnya, cukup pakai value receiver `(it Item)`.',
           },
         ],
         taskTitle: 'Hitung total nilai gudang',
         taskSteps: [
-          'Struct `Item` sudah disediakan dengan `Nama string`, `Harga int`, dan `Stok int`.',
+          'Struct `Item` sudah disediakan dengan field `Nama string`, `Harga int`, dan `Stok int`.',
           'Tambahkan method `func (it Item) NilaiTotal() int` yang mengembalikan `it.Harga * it.Stok`.',
-          'Di `main()`, jumlahkan `NilaiTotal()` dari seluruh item di `gudang`, lalu cetak `Total Aset: Rp<total>`.',
+          'Di `main()`, telusuri slice `gudang` dengan `for range`, lalu jumlahkan hasil `item.NilaiTotal()` ke `totalAset`.',
+          'Baris cetak di bawah akan menampilkan `Total Aset: Rp5100000`.',
         ],
         starterCode: `package main
 
@@ -1123,8 +1200,9 @@ func main() {
     fmt.Printf("Total Aset: Rp%d\\n", totalAset)
 }`,
         hints: [
-          'Method: `func (it Item) NilaiTotal() int { return it.Harga * it.Stok }`.',
-          'Loop: `for _, item := range gudang { totalAset += item.NilaiTotal() }`. Total = 600.000 + 4.000.000 + 500.000 = 5.100.000.',
+          'Di atas `func main()`, tulis `func (it Item) NilaiTotal() int { return it.Harga * it.Stok }`.',
+          'Di dalam `main()`, tulis `for _, item := range gudang { totalAset += item.NilaiTotal() }`.',
+          'Cek hitungan manualnya. Mouse bernilai `600000`, Monitor `4000000`, dan Kabel USB `500000`, sehingga totalnya `5100000`.',
         ],
         testCases: [
           {
@@ -1140,21 +1218,25 @@ func main() {
     id: 'bab-9',
     number: 9,
     title: 'Bonus: Interface & Konkurensi Go',
-    subtitle: 'Kenali dua fitur superpower yang membuat Go legendaris di dunia backend.',
+    subtitle: 'Kenali dua fitur utama Go yang dipakai untuk membangun layanan backend.',
     lessons: [
       {
         id: 'go-31-interface',
         number: 31,
         chapterId: 'bab-9',
         title: 'Interface & Polimorfisme Implisit',
-        summary: 'Tulis kode fleksibel di mana struct memenuhi interface secara otomatis.',
+        summary: 'Pahami cara struct memenuhi sebuah kontrak method secara otomatis di Go.',
         kind: 'lesson',
         xp: 35,
         estimatedMinutes: 6,
         sections: [
           {
-            heading: 'Interface Tanpa Kata Kunci implements',
-            body: 'Di Go, sebuah struct otomatis memenuhi sebuah `interface` cukup dengan memiliki semua method yang diminta interface tersebut. Inilah yang membuat kode Go sangat fleksibel dan mudah diuji!',
+            heading: 'Interface itu seperti kontrak kemampuan',
+            body: 'Bayangkan stopkontak listrik di dinding. Stopkontak tidak peduli apakah kamu mencolokkan lampu atau kipas angin, asalkan bentuk stekernya cocok.\n\nDi Go, **interface** adalah kontrak yang menyebutkan daftar method wajib. Saat beberapa struct berbeda punya method yang cocok dan bisa dipakai oleh satu fungsi yang sama, itulah yang disebut **polimorfisme implisit**.',
+          },
+          {
+            heading: 'Cara Go mencocokkan interface secara otomatis',
+            body: 'Go tidak memerlukan kata kunci `implements`. Pada contoh di bawah, interface `Bentuk` meminta satu method bernama `Luas() float64`. Karena `Persegi` memilikinya, Go otomatis menganggap `Persegi` sebagai `Bentuk`.\n\nHati-hati pada penulisan. Nama method, parameter, dan tipe nilai kembali harus sama persis dengan yang diminta interface, termasuk huruf besar dan kecilnya.',
             codeExample: `type Bentuk interface {
     Luas() float64
 }
@@ -1170,9 +1252,9 @@ func (p Persegi) Luas() float64 {
         ],
         taskTitle: 'Implementasikan interface Bentuk untuk Lingkaran',
         taskSteps: [
-          'Interface `Bentuk` dan struct `Persegi` sudah tersedia.',
-          'Tambahkan method `func (l Lingkaran) Luas() float64` menggunakan rumus `3.14 * l.Radius * l.Radius`.',
-          'Fungsi `cetakLuas(b Bentuk)` akan dipanggil untuk `Persegi{Sisi: 4}` dan `Lingkaran{Radius: 10}`.',
+          'Interface `Bentuk`, struct `Persegi`, dan struct `Lingkaran` sudah tersedia.',
+          'Tambahkan method `func (l Lingkaran) Luas() float64` dengan rumus `3.14 * l.Radius * l.Radius`.',
+          'Fungsi `main()` memanggil `cetakLuas` untuk `Persegi{Sisi: 4}` dan `Lingkaran{Radius: 10}`, sehingga mencetak `Luas: 16.00` dan `Luas: 314.00`.',
         ],
         starterCode: `package main
 
@@ -1238,8 +1320,9 @@ func main() {
     cetakLuas(Lingkaran{Radius: 10})
 }`,
         hints: [
-          'Tulis: `func (l Lingkaran) Luas() float64 { return 3.14 * l.Radius * l.Radius }`.',
-          'Persegi menghasilkan `16.00`, Lingkaran menghasilkan `314.00`.',
+          'Tulis `func (l Lingkaran) Luas() float64 {` tepat di bawah definisi `type Lingkaran struct`.',
+          'Di dalam method, kembalikan `return 3.14 * l.Radius * l.Radius`.',
+          'Kamu tidak perlu menulis kata kunci `implements`. Setelah method `Luas()` ada, `Lingkaran` otomatis diterima oleh `cetakLuas(b Bentuk)`.',
         ],
         testCases: [
           {
@@ -1254,14 +1337,18 @@ func main() {
         number: 32,
         chapterId: 'bab-9',
         title: 'Goroutine & Channel',
-        summary: 'Jalankan tugas paralel dengan kata kunci go dan kirim data aman lewat channel.',
+        summary: 'Jalankan tugas secara bersamaan dengan goroutine dan kirim hasilnya lewat channel.',
         kind: 'lesson',
         xp: 50,
         estimatedMinutes: 7,
         sections: [
           {
-            heading: 'Konkurensi Khas Go',
-            body: 'Cukup tambahkan kata kunci `go` di depan pemanggilan fungsi untuk menjalankannya sebagai **goroutine** ringan. Untuk berkomunikasi antar goroutine secara aman, gunakan **channel** (`make(chan Tipe)`):\n- `ch <- nilai` untuk mengirim data ke channel\n- `hasil := <-ch` untuk menerima data dari channel',
+            heading: 'Pekerja paralel dan pipa pengirim hasil',
+            body: 'Bayangkan sebuah kedai kopi yang ramai. Agar pesanan cepat selesai, beberapa barista bekerja bersamaan, bukan satu orang membuat semua pesanan satu per satu. Cara menjalankan banyak tugas sehingga bisa maju bersama ini disebut **konkurensi**.\n- **Goroutine** adalah pekerja ringan yang menjalankan fungsi secara terpisah, cukup dengan menulis kata kunci `go` sebelum pemanggilan fungsi.\n- **Channel** adalah pipa aman untuk mengirim hasil dari satu goroutine ke goroutine lain.',
+          },
+          {
+            heading: 'Mengirim dan menerima lewat channel',
+            body: 'Buat channel baru dengan `make(chan Tipe)`, misalnya `make(chan string)` atau `make(chan int)`. Perhatikan arah panah `<-`:\n- `ch <- nilai` artinya **mengirim** data masuk ke dalam `ch` (panah masuk ke `ch`).\n- `hasil := <-ch` artinya **menerima** data keluar dari `ch` (panah keluar dari `ch`).\n\nWaspadai jebakan pemula. Baris `<-ch` akan menunggu sampai ada data yang masuk. Jika goroutine lupa mengirim data, program akan diam menunggu selamanya (disebut **deadlock**).',
             codeExample: `pesan := make(chan string)
 
 go func() {
@@ -1274,9 +1361,9 @@ fmt.Println(terima)`,
         ],
         taskTitle: 'Kirim hasil perhitungan melalui channel',
         taskSteps: [
-          'Buat channel `ch := make(chan int)`.',
-          'Jalankan goroutine `go hitungKuadrat(9, ch)` yang mengirim `n * n` ke dalam channel `ch`.',
-          'Terima hasilnya di `main()` (`hasil := <-ch`) lalu cetak `Hasil kuadrat: 81`.',
+          'Fungsi `main()` sudah membuat channel `ch := make(chan int)` dan menjalankan `go hitungKuadrat(9, ch)`.',
+          'Di dalam `hitungKuadrat(n int, ch chan int)`, kirim `n * n` ke dalam channel `ch` memakai `<-`.',
+          'Di dalam `main()`, terima nilai dari `ch` ke variabel `hasil` lalu cetak `Hasil kuadrat: 81`.',
         ],
         starterCode: `package main
 
@@ -1310,16 +1397,17 @@ func main() {
     fmt.Printf("Hasil kuadrat: %d\\n", hasil)
 }`,
         hints: [
-          'Di dalam `hitungKuadrat`: tulis `ch <- n * n`.',
-          'Di dalam `main()`: tulis `hasil := <-ch` lalu `fmt.Printf("Hasil kuadrat: %d\\n", hasil)`.',
+          'Di dalam `hitungKuadrat`, tulis `ch <- n * n`. Arah panah masuk ke `ch` karena kita sedang mengirim data.',
+          'Di dalam `main()`, tulis `hasil := <-ch`. Arah panah keluar dari `ch` karena kita sedang menerima data.',
+          'Cetak hasilnya dengan `fmt.Printf("Hasil kuadrat: %d\\n", hasil)`. Nilai `9 * 9` akan tercetak sebagai `Hasil kuadrat: 81`.',
         ],
         testCases: [
           {
             id: 'tc-1',
             label: 'Data diterima dari goroutine melalui channel',
             expectedOutput: 'Hasil kuadrat: 81',
-            requiredCodePattern: {
-              regex: '<-',
+            requiredCodeCheck: {
+              ast: { kind: 'channelOp' },
               message: 'Gunakan operator channel <- untuk mengirim dan menerima data.',
             },
           },
