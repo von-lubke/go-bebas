@@ -1,5 +1,6 @@
-import { GoSyntaxError } from './lexer';
+import { GoDiagnosticMeta, GoErrorCode, GoRuntimeError, GoSyntaxError } from './errors';
 import { parseGo } from './parser';
+import { checkGoProgram } from './typecheck';
 import {
   BlockStmt,
   CallExpr,
@@ -12,13 +13,33 @@ import {
   TypeExpr,
 } from './tokens';
 
-export class GoRuntimeError extends Error {
-  line?: number;
-  constructor(message: string, line?: number) {
-    super(line ? `Baris ${line}: ${message}` : message);
-    this.name = 'GoRuntimeError';
-    this.line = line;
+export { GoRuntimeError };
+
+const KNOWN_STDLIB_PACKAGES = new Set([
+  'fmt',
+  'strings',
+  'strconv',
+  'math',
+  'sort',
+  'errors',
+  'time',
+]);
+
+function undefinedIdentError(name: string, line?: number, message?: string): GoRuntimeError {
+  if (KNOWN_STDLIB_PACKAGES.has(name)) {
+    return new GoRuntimeError(
+      message ?? `Variabel atau package '${name}' belum dideklarasikan`,
+      line,
+      'MISSING_IMPORT',
+      { pkg: name },
+    );
   }
+  return new GoRuntimeError(
+    message ?? `Identifier '${name}' tidak dikenal`,
+    line,
+    'UNDEFINED_IDENT',
+    { ident: name },
+  );
 }
 
 export interface Cell {
@@ -97,10 +118,10 @@ class Env {
     if (name === '_') return;
     const cell = this.getCell(name);
     if (!cell) {
-      throw new GoRuntimeError(`Variabel '${name}' belum dideklarasikan`, line);
+      throw undefinedIdentError(name, line, `Variabel '${name}' belum dideklarasikan`);
     }
     if (cell.isConst) {
-      throw new GoRuntimeError(`Tidak dapat mengubah nilai konstanta '${name}'`, line);
+      throw new GoRuntimeError(`Tidak dapat mengubah nilai konstanta '${name}'`, line, 'CONST_ASSIGN', { ident: name });
     }
     cell.value = value;
   }
@@ -109,6 +130,8 @@ class Env {
 export interface GoRunResult {
   stdout: string;
   error: string | null;
+  errorCode: GoErrorCode | null;
+  errorMeta?: GoDiagnosticMeta;
   executionMs: number;
 }
 
@@ -306,14 +329,19 @@ class GoInterpreter {
     this.stdinTokens = trimmed.length > 0 ? trimmed.split(/\s+/) : [];
   }
 
-  private tick(line?: number): void {
-    this.steps++;
+  private consumeFuel(amount: number, line?: number): void {
+    this.steps += amount;
     if (this.steps > this.MAX_STEPS) {
       throw new GoRuntimeError(
-        'Batas eksekusi tercapai (kemungkinan terjadi infinite loop). Periksa kondisi perulangan kamu.',
-        line
+        'Batas eksekusi tercapai (kemungkinan terjadi infinite loop atau alokasi terlalu besar). Periksa kondisi perulangan kamu.',
+        line,
+        'EXECUTION_LIMIT',
       );
     }
+  }
+
+  private tick(line?: number): void {
+    this.consumeFuel(1, line);
   }
 
   private cloneValue(v: GoValue): GoValue {
@@ -435,6 +463,7 @@ class GoInterpreter {
         throw new GoRuntimeError('Argumen pertama append() harus berupa slice', line);
       }
       const elemType = s.kind === 'slice' ? s.elemType : 'any';
+      this.consumeFuel(Math.max(1, args.length - 1), line);
       const existing = s.kind === 'slice' ? [...s.items] : [];
       for (let i = 1; i < args.length; i++) {
         existing.push(this.cloneValue(args[i]));
@@ -463,6 +492,7 @@ class GoInterpreter {
         throw new GoRuntimeError('copy() membutuhkan dua slice', line);
       }
       const n = Math.min(dst.items.length, src.items.length);
+      this.consumeFuel(Math.max(1, n), line);
       for (let i = 0; i < n; i++) {
         dst.items[i] = this.cloneValue(src.items[i]);
       }
@@ -473,6 +503,9 @@ class GoInterpreter {
       const ch = args[0];
       if (!ch || ch.kind !== 'chan') {
         throw new GoRuntimeError('close() hanya dapat digunakan pada channel', line);
+      }
+      if (ch.closed) {
+        throw new GoRuntimeError('panic: close of closed channel', line);
       }
       ch.closed = true;
       return [];
@@ -654,7 +687,11 @@ class GoInterpreter {
           Repeat: fn('strings.Repeat', (args, line) => {
             const s = strArg(args[0], line);
             const n = args[1]?.kind === 'int' ? args[1].value : 0;
-            return [{ kind: 'string', value: s.repeat(Math.max(0, n)) }];
+            if (n < 0) {
+              throw new GoRuntimeError('strings.Repeat: count tidak boleh negatif', line);
+            }
+            this.consumeFuel(Math.max(1, n * Math.max(1, s.length)), line);
+            return [{ kind: 'string', value: s.repeat(n) }];
           }),
           ReplaceAll: fn('strings.ReplaceAll', (args, line) => [
             { kind: 'string', value: strArg(args[0], line).split(strArg(args[1], line)).join(strArg(args[2], line)) },
@@ -832,8 +869,23 @@ class GoInterpreter {
     let guard = 0;
     while (this.pendingGoroutines.length > 0 && guard < 1000) {
       guard++;
+      this.tick();
       const task = this.pendingGoroutines.shift()!;
       task();
+    }
+    if (this.pendingGoroutines.length > 0) {
+      throw new GoRuntimeError('Batas penjadwalan goroutine terlampaui', undefined, 'EXECUTION_LIMIT');
+    }
+  }
+
+  private registerTypeDecl(name: string, typeExpr: TypeExpr, env: Env): void {
+    this.typeDefs.set(name, typeExpr);
+    if (typeExpr.kind !== 'StructType' && typeExpr.kind !== 'InterfaceType') {
+      env.define(name, {
+        kind: 'nativeFunc',
+        name,
+        fn: (args) => [args[0] ? this.cloneValue(args[0]) : this.zeroValue(typeExpr)],
+      });
     }
   }
 
@@ -852,7 +904,7 @@ class GoInterpreter {
     // Pass 1: Register types and method declarations
     for (const decl of program.declarations) {
       if (decl.kind === 'TypeDecl') {
-        this.typeDefs.set(decl.name, decl.typeExpr);
+        this.registerTypeDecl(decl.name, decl.typeExpr, this.globalEnv);
       } else if (decl.kind === 'FuncDecl' && decl.receiver) {
         const recvBase =
           decl.receiver.type.kind === 'PointerType'
@@ -899,7 +951,11 @@ class GoInterpreter {
     // Run main()
     const mainCell = this.globalEnv.getCell('main');
     if (!mainCell || mainCell.value.kind !== 'func') {
-      throw new GoRuntimeError('Fungsi func main() tidak ditemukan. Program Go harus memiliki func main().');
+      throw new GoRuntimeError(
+        'Fungsi func main() tidak ditemukan. Program Go harus memiliki func main().',
+        undefined,
+        'MISSING_MAIN',
+      );
     }
 
     this.invokeFunc(mainCell.value, [], 1);
@@ -996,13 +1052,16 @@ class GoInterpreter {
 
     try {
       this.execBlock(fnVal.body, fnEnv, defers);
-      if (namedReturns.length > 0) {
-        result = namedReturns.map((r) => r.cell.value);
-      }
     } catch (sig) {
       if (sig instanceof ReturnSignal) {
-        if (sig.values.length === 0 && namedReturns.length > 0) {
-          result = namedReturns.map((r) => r.cell.value);
+        if (namedReturns.length > 0) {
+          if (sig.values.length > 0) {
+            for (let i = 0; i < namedReturns.length; i++) {
+              if (sig.values[i] !== undefined) {
+                namedReturns[i].cell.value = this.cloneValue(sig.values[i]);
+              }
+            }
+          }
         } else {
           result = sig.values;
         }
@@ -1018,6 +1077,10 @@ class GoInterpreter {
     // Run defers in LIFO order
     for (let i = defers.length - 1; i >= 0; i--) {
       defers[i]();
+    }
+
+    if (namedReturns.length > 0) {
+      result = namedReturns.map((r) => r.cell.value);
     }
 
     return result;
@@ -1053,7 +1116,7 @@ class GoInterpreter {
         return;
 
       case 'TypeDecl':
-        this.typeDefs.set(stmt.name, stmt.typeExpr);
+        this.registerTypeDecl(stmt.name, stmt.typeExpr, env);
         return;
 
       case 'ExprStmt':
@@ -1187,6 +1250,13 @@ class GoInterpreter {
           while (iterable.queue.length > 0) {
             const item = iterable.queue.shift()!;
             entries.push([item, { kind: 'nil' }]);
+          }
+          if (!iterable.closed) {
+            throw new GoRuntimeError(
+              'fatal error: deadlock — range pada channel yang belum ditutup',
+              stmt.line,
+              'DEADLOCK',
+            );
           }
         } else {
           throw new GoRuntimeError(`Tidak dapat melakukan range pada tipe ${goTypeOf(iterable)}`, stmt.line);
@@ -1378,13 +1448,20 @@ class GoInterpreter {
       if (ch.kind !== 'chan') {
         throw new GoRuntimeError('Operator <- membutuhkan channel', expr.line);
       }
-      if (ch.queue.length === 0) {
+      if (ch.queue.length === 0 && !ch.closed) {
         this.drainGoroutines();
       }
       if (ch.queue.length > 0) {
         return [ch.queue.shift()!, { kind: 'bool', value: true }];
       }
-      return [this.zeroValueByName(ch.elemType), { kind: 'bool', value: false }];
+      if (ch.closed) {
+        return [this.zeroValueByName(ch.elemType), { kind: 'bool', value: false }];
+      }
+      throw new GoRuntimeError(
+        'fatal error: deadlock — semua goroutine tertidur dan channel masih kosong',
+        expr.line,
+        'DEADLOCK',
+      );
     }
     return [this.evalExpr(expr, env)];
   }
@@ -1409,7 +1486,7 @@ class GoInterpreter {
       case 'IdentExpr': {
         const cell = env.getCell(expr.name);
         if (!cell) {
-          throw new GoRuntimeError(`Identifier '${expr.name}' tidak dikenal`, expr.line);
+          throw undefinedIdentError(expr.name, expr.line);
         }
         return cell.value;
       }
@@ -1418,7 +1495,7 @@ class GoInterpreter {
         if (expr.op === '&') {
           if (expr.expr.kind === 'IdentExpr') {
             const cell = env.getCell(expr.expr.name);
-            if (!cell) throw new GoRuntimeError(`Variabel '${expr.expr.name}' tidak ditemukan`, expr.line);
+            if (!cell) throw undefinedIdentError(expr.expr.name, expr.line, `Variabel '${expr.expr.name}' tidak ditemukan`);
             return { kind: 'pointer', target: cell, elemType: goTypeOf(cell.value) };
           }
           if (expr.expr.kind === 'SelectorExpr') {
@@ -1698,6 +1775,10 @@ class GoInterpreter {
             const t = typeArg.typeExpr;
             if (t.kind === 'SliceType') {
               const length = rest[0]?.kind === 'int' ? rest[0].value : 0;
+              if (length < 0) {
+                throw new GoRuntimeError('Ukuran make([]T, len) tidak boleh negatif', call.line);
+              }
+              this.consumeFuel(Math.max(1, length), call.line);
               const items: GoValue[] = [];
               for (let i = 0; i < length; i++) items.push(this.zeroValue(t.elem));
               return [{ kind: 'slice', elemType: typeExprToName(t.elem), items }];
@@ -1825,10 +1906,10 @@ class GoInterpreter {
         case '-': return isFloat ? { kind: 'float', value: a - b } : { kind: 'int', value: a - b };
         case '*': return isFloat ? { kind: 'float', value: a * b } : { kind: 'int', value: a * b };
         case '/':
-          if (b === 0) throw new GoRuntimeError('Pembagian dengan nol (division by zero)', line);
+          if (b === 0) throw new GoRuntimeError('Pembagian dengan nol (division by zero)', line, 'DIVIDE_BY_ZERO');
           return isFloat ? { kind: 'float', value: a / b } : { kind: 'int', value: Math.trunc(a / b) };
         case '%':
-          if (b === 0) throw new GoRuntimeError('Modulo dengan nol tidak diperbolehkan', line);
+          if (b === 0) throw new GoRuntimeError('Modulo dengan nol tidak diperbolehkan', line, 'DIVIDE_BY_ZERO');
           return { kind: 'int', value: Math.trunc(a) % Math.trunc(b) };
         case '&': return { kind: 'int', value: Math.trunc(a) & Math.trunc(b) };
         case '|': return { kind: 'int', value: Math.trunc(a) | Math.trunc(b) };
@@ -1838,7 +1919,7 @@ class GoInterpreter {
       }
     }
 
-    throw new GoRuntimeError(`Operator '${op}' tidak valid antara ${goTypeOf(l)} dan ${goTypeOf(r)}`, line);
+    throw new GoRuntimeError(`Operator '${op}' tidak valid antara ${goTypeOf(l)} dan ${goTypeOf(r)}`, line, 'TYPE_MISMATCH');
   }
 
   private valuesEqual(a: GoValue, b: GoValue): boolean {
@@ -1863,12 +1944,12 @@ class GoInterpreter {
     if (a.kind === 'string' && b.kind === 'string') {
       return a.value < b.value ? -1 : a.value > b.value ? 1 : 0;
     }
-    throw new GoRuntimeError(`Tidak dapat membandingkan ${goTypeOf(a)} dan ${goTypeOf(b)}`, line);
+    throw new GoRuntimeError(`Tidak dapat membandingkan ${goTypeOf(a)} dan ${goTypeOf(b)}`, line, 'TYPE_MISMATCH');
   }
 
   private isTruthy(v: GoValue, line: number): boolean {
     if (v.kind === 'bool') return v.value;
-    throw new GoRuntimeError(`Kondisi di Go harus bertipe bool, bukan ${goTypeOf(v)}`, line);
+    throw new GoRuntimeError(`Kondisi di Go harus bertipe bool, bukan ${goTypeOf(v)}`, line, 'TYPE_MISMATCH');
   }
 }
 
@@ -1876,23 +1957,33 @@ export function runGoCode(source: string, stdin = ''): GoRunResult {
   const start = performance.now();
   try {
     const ast = parseGo(source);
+    checkGoProgram(ast);
     const interpreter = new GoInterpreter(stdin);
     const stdout = interpreter.run(ast);
     return {
       stdout,
       error: null,
+      errorCode: null,
       executionMs: Math.max(1, Math.round(performance.now() - start)),
     };
   } catch (err) {
+    if (err instanceof GoSyntaxError || err instanceof GoRuntimeError) {
+      return {
+        stdout: '',
+        error: err.message,
+        errorCode: err.code,
+        errorMeta: { line: err.line, ...err.meta },
+        executionMs: Math.max(1, Math.round(performance.now() - start)),
+      };
+    }
     const message =
-      err instanceof GoSyntaxError || err instanceof GoRuntimeError
+      err instanceof Error
         ? err.message
-        : err instanceof Error
-          ? err.message
-          : 'Terjadi kesalahan saat menjalankan kode Go.';
+        : 'Terjadi kesalahan saat menjalankan kode Go.';
     return {
       stdout: '',
       error: message,
+      errorCode: 'RUNTIME_ERROR',
       executionMs: Math.max(1, Math.round(performance.now() - start)),
     };
   }

@@ -69,6 +69,8 @@ export default function App() {
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle');
   const [syncError, setSyncError] = useState<string | null>(null);
   const hydratedUserIdRef = useRef<string | null>(null);
+  const cloudUpdatedAtRef = useRef<string | null>(null);
+  const skipNextSyncProgressRef = useRef<UserProgress | null>(null);
   const progressRef = useRef<UserProgress>(progress);
   progressRef.current = progress;
 
@@ -93,11 +95,24 @@ export default function App() {
     setSyncError(null);
     try {
       const remote = await fetchCloudProgress(signedInUser.id);
-      const merged = mergeProgress(progressRef.current, remote, LESSON_XP_BY_ID);
+      const merged = mergeProgress(progressRef.current, remote?.progress ?? null, LESSON_XP_BY_ID);
       hydratedUserIdRef.current = signedInUser.id;
+      skipNextSyncProgressRef.current = merged;
       setProgress(merged);
       setActiveLessonId(merged.lastLessonId || ALL_LESSONS[0].id);
-      await upsertCloudProgress(signedInUser.id, merged);
+      const saved = await upsertCloudProgress(
+        signedInUser.id,
+        merged,
+        remote?.updatedAt ?? null,
+        LESSON_XP_BY_ID,
+      );
+      if (saved) {
+        cloudUpdatedAtRef.current = saved.updatedAt;
+        if (saved.progress !== merged) {
+          skipNextSyncProgressRef.current = saved.progress;
+          setProgress(saved.progress);
+        }
+      }
       setSyncStatus('synced');
     } catch (err) {
       hydratedUserIdRef.current = signedInUser.id;
@@ -130,6 +145,7 @@ export default function App() {
         }
       } else {
         hydratedUserIdRef.current = null;
+        cloudUpdatedAtRef.current = null;
         setSyncStatus('idle');
         setSyncError(null);
       }
@@ -144,12 +160,28 @@ export default function App() {
   // Debounced cloud sync on progress updates while logged in
   useEffect(() => {
     if (!supabase || !user || hydratedUserIdRef.current !== user.id) return;
+    if (skipNextSyncProgressRef.current === progress) {
+      skipNextSyncProgressRef.current = null;
+      return;
+    }
 
     const timer = window.setTimeout(async () => {
       setSyncStatus('syncing');
       setSyncError(null);
       try {
-        await upsertCloudProgress(user.id, progress);
+        const saved = await upsertCloudProgress(
+          user.id,
+          progress,
+          cloudUpdatedAtRef.current,
+          LESSON_XP_BY_ID,
+        );
+        if (saved) {
+          cloudUpdatedAtRef.current = saved.updatedAt;
+          if (saved.progress !== progress) {
+            skipNextSyncProgressRef.current = saved.progress;
+            setProgress(saved.progress);
+          }
+        }
         setSyncStatus('synced');
       } catch (err) {
         setSyncStatus('error');
@@ -176,7 +208,10 @@ export default function App() {
   const handleCodeChange = (lessonId: string, code: string) => {
     setProgress((prev) => ({
       ...prev,
-      savedCode: { ...prev.savedCode, [lessonId]: code },
+      savedCode: {
+        ...prev.savedCode,
+        [lessonId]: { code, updatedAt: Date.now() },
+      },
     }));
   };
 
