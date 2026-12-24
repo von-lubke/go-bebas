@@ -97,7 +97,7 @@ func main() {
         sections: [
           {
             heading: 'For gaya while, continue, dan break',
-            body: 'Kamu bisa menulis `for kondisi { ... }` tanpa nilai awal dan pembaruan. Bentuk ini bekerja seperti `while` di bahasa lain, yaitu terus berjalan selama syaratnya benar.\n\nSelain itu, ada dua kata kunci untuk mengatur alur putaran:\n- `continue` melompati sisa kode pada putaran saat ini, lalu langsung lanjut ke putaran berikutnya.\n- `break` menghentikan seluruh perulangan saat itu juga, seperti saat kamu sudah menemukan barang yang dicari.',
+            body: 'Kamu bisa menulis `for kondisi { ... }` tanpa nilai awal dan pembaruan, misalnya `for hitung <= 3 { ... }`. Bentuk ini bekerja seperti `while` di bahasa lain, yaitu terus berjalan selama syaratnya benar.\n\nSelain itu, ada dua kata kunci untuk mengatur alur putaran:\n- `continue` melompati sisa kode pada putaran saat ini, lalu langsung lanjut ke putaran berikutnya.\n- `break` menghentikan seluruh perulangan saat itu juga, seperti saat kamu sudah menemukan barang yang dicari.',
           },
           {
             heading: 'Membaca contoh alur loop',
@@ -347,7 +347,7 @@ func main() {
           },
           {
             heading: 'Pola hasil dan error di Go',
-            body: 'Tulis kedua tipe nilai kembali di dalam tanda kurung, seperti `(float64, error)`. Saat terjadi kesalahan, kembalikan nilai awal (`0`) bersama `errors.New("pesan")`. Saat berhasil, kembalikan hasil hitungan bersama `nil`.\n\nHati-hati pada urutan nilainya. Jumlah dan urutan data setelah `return` harus selalu cocok dengan tipe di dalam tanda kurung.',
+            body: 'Tulis kedua tipe nilai kembali di dalam tanda kurung, seperti `(float64, error)`. Saat terjadi kesalahan, kembalikan nilai awal (`0`) bersama `errors.New("pesan")`. Saat berhasil, kembalikan hasil hitungan bersama `nil`.\n\nSaat memanggil fungsi itu di `main()`, tangkap kedua nilainya seperti `hasil, err := bagi(a, b)`, lalu cek `if err != nil` terlebih dulu sebelum memakai `hasil`. Pastikan jumlah dan urutan nilai setelah `return` selalu cocok dengan deklarasinya.',
             codeExample: `import (
     "errors"
     "fmt"
@@ -1047,7 +1047,7 @@ func main() {
         sections: [
           {
             heading: 'Method itu kemampuan yang menempel di struct',
-            body: 'Jika `struct` adalah kartu rekening atau dompet, **method** adalah aksi yang menempel langsung pada benda itu, seperti menyetor uang atau melihat saldo.\n\nKamu memanggil method memakai tanda titik setelah nama variabelnya, misalnya `rek.Setor(50000)`.',
+            body: 'Jika `struct` adalah dompet atau kartu rekening, **method** adalah aksi yang menempel langsung pada benda itu, seperti menambah saldo atau melihat informasi.\n\nKamu memanggil method memakai tanda titik setelah nama variabelnya, misalnya `dompet.Tambah(50000)`.',
           },
           {
             heading: 'Value receiver vs pointer receiver',
@@ -1236,7 +1236,7 @@ func main() {
           },
           {
             heading: 'Cara Go mencocokkan interface secara otomatis',
-            body: 'Go tidak memerlukan kata kunci `implements`. Pada contoh di bawah, interface `Bentuk` meminta satu method bernama `Luas() float64`. Karena `Persegi` memilikinya, Go otomatis menganggap `Persegi` sebagai `Bentuk`.\n\nHati-hati pada penulisan. Nama method, parameter, dan tipe nilai kembali harus sama persis dengan yang diminta interface, termasuk huruf besar dan kecilnya.',
+            body: 'Go tidak memerlukan kata kunci `implements`. Pada contoh di bawah, interface `Bentuk` meminta satu method bernama `Luas() float64`. Karena `Persegi` memilikinya, Go otomatis menganggap `Persegi` sebagai `Bentuk`.\n\nFungsi seperti `func cetakLuas(b Bentuk)` mau menerima data dari struct apa pun asalkan struct itu memiliki semua method milik `Bentuk`. Nama method, parameter, dan tipe nilai kembali harus sama persis, termasuk huruf besar dan kecilnya.',
             codeExample: `type Bentuk interface {
     Luas() float64
 }

@@ -89,10 +89,11 @@ fmt.Println("Baris 2")`,
           },
           {
             heading: 'Bedanya fmt.Print dan fmt.Println',
-            body: 'Output adalah hasil yang dicetak program ke layar. `fmt.Println` bekerja seperti menekan tombol Enter setelah mengetik teks, sehingga output berikutnya muncul di baris baru.\n\nSebaliknya, `fmt.Print` tidak pindah baris. Output berikutnya langsung menyambung di sebelah kanannya pada baris yang sama.',
-            codeExample: `fmt.Print("Belajar ")
-fmt.Println("Go")
-// Output: Belajar Go`,
+            body: 'Output adalah hasil yang dicetak program ke layar. `fmt.Println` bekerja seperti menekan tombol Enter setelah mengetik teks, sehingga output berikutnya muncul di baris baru.\n\nSebaliknya, `fmt.Print` tidak pindah baris. Output berikutnya langsung menyambung rapat di sebelah kanannya pada baris yang sama. Perlu diingat bahwa `fmt.Print` **tidak menambahkan spasi secara otomatis**. Jadi jika kamu memanggil `fmt.Print("Go")` lalu `fmt.Print("Lang")`, hasilnya menjadi `"GoLang"`, bukan `"Go Lang"`.',
+            codeExample: `fmt.Print("Go")
+fmt.Print("Lang")
+fmt.Println("!")
+// Output: GoLang!`,
           },
         ],
         taskTitle: 'Cetak 3 baris perkenalan',
@@ -464,12 +465,13 @@ func main() {
           },
           {
             heading: 'Hati-hati dengan pembagian bilangan bulat',
-            body: 'Jika dua angka bertipe `int` dibagi, hasilnya ikut bertipe `int`. Jadi `17 / 5` menghasilkan `3`, bukan `3.4`. Bagian di belakang koma langsung dibuang.\n\nKalau kamu ingin hasil berkoma, ubah angkanya menjadi `float64` terlebih dulu. Selain itu, kamu bisa menulis `a++` sebagai cara singkat untuk menambah isi variabel `a` sebanyak `1`.',
+            body: 'Jika dua angka bertipe `int` dibagi, hasilnya ikut bertipe `int`. Jadi `17 / 5` menghasilkan `3`, bukan `3.4`. Bagian di belakang koma langsung dibuang.\n\nKalau kamu ingin hasil berkoma, ubah angkanya memakai `float64(...)` terlebih dulu, misalnya `float64(a) / float64(b)`. Selain itu, kamu bisa menulis `a++` sebagai cara singkat untuk menambah isi variabel `a` sebanyak `1`.',
             codeExample: `a := 17
 b := 5
-fmt.Println(a / b) // 3 (pembagian bulat)
-fmt.Println(a % b) // 2 (sisa bagi)
-a++                // a menjadi 18`,
+fmt.Println(a / b)               // 3 (pembagian bulat)
+fmt.Println(float64(a) / float64(b)) // 3.4
+fmt.Println(a % b)               // 2 (sisa bagi)
+a++                              // a menjadi 18`,
           },
         ],
         taskTitle: 'Bagi apel ke dalam kotak',
@@ -744,7 +746,7 @@ func main() {
           },
           {
             heading: 'Aturan penulisan if di Go',
-            body: 'Di Go, syarat setelah `if` **tidak memakai tanda kurung** `(...)`. Namun, tanda kurung kurawal `{ ... }` wajib selalu ditulis meski isinya hanya satu baris.',
+            body: 'Ada tiga aturan penting saat menulis `if` di Go:\n- **Syarat wajib bertipe bool.** Hasil syarat di sebelah `if` harus berupa `true` atau `false`, misalnya `angka > 0` atau `umur >= 17 && punyaTiket`. Kamu **tidak boleh** memakai angka langsung seperti `if 1 { ... }`, karena Go tidak menganggap angka `1` sebagai `true`.\n- **Tanpa tanda kurung syarat.** Syarat setelah `if` tidak perlu dibungkus `(...)`.\n- **Kurung kurawal wajib ada.** Blok `{ ... }` harus selalu ditulis meski isinya hanya satu baris, dan `else` diletakkan satu baris dengan tanda `}` sebelumnya.',
             codeExample: `angka := -5
 if angka > 0 {
     fmt.Println("Positif")
@@ -813,7 +815,7 @@ func main() {
           },
           {
             heading: 'Dua kemudahan switch di Go',
-            body: 'Di beberapa bahasa lain, kamu harus menulis `break` di akhir tiap `case` agar program berhenti. Di Go, kamu **tidak perlu** menulis `break` karena setiap `case` otomatis berhenti setelah selesai.\n\nKamu juga bisa menggabungkan beberapa nilai dalam satu `case` cukup dengan memisahkannya pakai koma.',
+            body: 'Di beberapa bahasa lain, kamu harus menulis `break` di akhir tiap `case` agar program berhenti dan tidak lanjut ke pilihan di bawahnya. Di Go, kamu **tidak perlu** menulis `break` karena setiap `case` otomatis berhenti setelah selesai.\n\nKamu juga bisa menggabungkan beberapa nilai dalam satu `case` cukup dengan memisahkannya pakai koma. Bahkan, kamu bisa menulis `switch { ... }` tanpa nama variabel setelah `switch` jika tiap `case` ingin memakai syarat perbandingan seperti `case nilai >= 90:`.',
             codeExample: `hari := "Sabtu"
 switch hari {
 case "Sabtu", "Minggu":
