@@ -7,10 +7,12 @@ import {
   Circle,
   Code2,
   Compass,
+  Flame,
   HelpCircle,
   Play,
   RotateCcw,
   Search,
+  Target,
   Terminal,
   Trophy,
 } from 'lucide-react';
@@ -21,13 +23,20 @@ import {
   TOTAL_COURSE_XP,
 } from '../data/curriculum';
 import { Lesson } from '../data/types';
-import { calculateLevel } from '../utils/progressStore';
+import {
+  calculateLevel,
+  computeStreakStats,
+  DailyGoalTarget,
+} from '../utils/progressStore';
 
 interface RoadmapViewProps {
   completedLessonIds: string[];
   xp: number;
+  dailyGoal: DailyGoalTarget;
+  activityLog: Record<string, number>;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
+  onChangeDailyGoal: (goal: DailyGoalTarget) => void;
   onSelectLesson: (lessonId: string) => void;
   onOpenPlayground: () => void;
   onResetProgress: () => void;
@@ -38,6 +47,9 @@ type StatusFilter = 'all' | 'todo' | 'done';
 export function RoadmapView({
   completedLessonIds,
   xp,
+  dailyGoal,
+  activityLog,
+  onChangeDailyGoal,
   onSelectLesson,
   onOpenPlayground,
   onResetProgress,
@@ -51,6 +63,9 @@ export function RoadmapView({
   const progressPct = Math.round((completedCount / totalLessons) * 100);
   const nextRecommended = getFirstIncompleteLesson(completedLessonIds);
   const { level, currentXpInLevel, xpForNextLevel } = calculateLevel(xp);
+  const streak = useMemo(() => computeStreakStats(activityLog), [activityLog]);
+  const dailyPct = Math.min(100, Math.round((streak.todayCount / dailyGoal) * 100));
+  const dailyGoalReached = streak.todayCount >= dailyGoal;
 
   const filteredChapters = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -189,6 +204,103 @@ export function RoadmapView({
               </div>
               <div className="text-[11px] font-mono gb-muted tabular-nums">
                 dari {TOTAL_COURSE_XP} XP
+              </div>
+            </div>
+          </div>
+
+          {/* Streak, Daily Target & 14-Day Activity Heatmap (Zero-Token, Positive Reinforcement) */}
+          <div className="pt-4 border-t gb-border space-y-3" data-testid="consistency-panel">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 min-w-0">
+                <Flame
+                  className="w-4 h-4 shrink-0"
+                  style={{ color: streak.currentStreak > 0 ? 'var(--gb-amber)' : 'var(--gb-ink-muted)' }}
+                />
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold gb-ink tabular-nums">
+                    Streak {streak.currentStreak} hari
+                    <span className="font-normal gb-muted ml-1.5">
+                      · Rekor {streak.longestStreak}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1 shrink-0" role="group" aria-label="Target belajar harian">
+                <Target className="w-3.5 h-3.5 gb-muted mr-0.5" aria-hidden="true" />
+                {([1, 3, 5] as const).map((goal) => {
+                  const active = dailyGoal === goal;
+                  return (
+                    <button
+                      key={goal}
+                      type="button"
+                      onClick={() => onChangeDailyGoal(goal)}
+                      aria-pressed={active}
+                      title={`Target ${goal} materi per hari`}
+                      className={`px-1.5 py-0.5 text-[11px] font-mono rounded transition-colors tabular-nums cursor-pointer ${
+                        active
+                          ? 'gb-accent-bg font-semibold'
+                          : 'gb-subtle gb-muted hover:text-[var(--gb-ink)]'
+                      }`}
+                    >
+                      {goal}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-[11px] font-mono tabular-nums">
+                <span className="gb-muted">
+                  Target hari ini: <strong className="gb-ink">{streak.todayCount}/{dailyGoal}</strong> materi
+                </span>
+                <span
+                  className="font-semibold"
+                  style={{ color: dailyGoalReached ? 'var(--gb-emerald)' : 'var(--gb-ink-muted)' }}
+                >
+                  {dailyGoalReached ? 'Target tercapai' : 'Tanpa batas harian'}
+                </span>
+              </div>
+              <div className="w-full h-1.5 rounded-full gb-subtle overflow-hidden">
+                <div
+                  className="h-full rounded-full transition-all duration-300"
+                  style={{
+                    width: `${dailyPct}%`,
+                    backgroundColor: dailyGoalReached ? 'var(--gb-emerald)' : 'var(--gb-accent)',
+                  }}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <div className="flex items-center justify-between text-[10px] font-mono gb-muted">
+                <span>Aktivitas 14 hari terakhir</span>
+                <span>Hari ini</span>
+              </div>
+              <div className="grid grid-cols-14 gap-1" aria-label="Heatmap aktivitas belajar 14 hari terakhir">
+                {streak.last14Days.map((cell) => {
+                  const intensity =
+                    cell.count === 0
+                      ? 'var(--gb-subtle)'
+                      : cell.count === 1
+                        ? 'color-mix(in srgb, var(--gb-accent) 35%, transparent)'
+                        : cell.count === 2
+                          ? 'color-mix(in srgb, var(--gb-accent) 68%, transparent)'
+                          : 'var(--gb-accent)';
+                  return (
+                    <div
+                      key={cell.date}
+                      title={`${cell.date}: ${cell.count} aktivitas`}
+                      data-heatmap-cell={cell.date}
+                      data-count={cell.count}
+                      className={`h-3.5 rounded-[3px] border ${
+                        cell.isToday ? 'border-[var(--gb-ink)]' : 'gb-border'
+                      }`}
+                      style={{ backgroundColor: intensity }}
+                    />
+                  );
+                })}
               </div>
             </div>
           </div>

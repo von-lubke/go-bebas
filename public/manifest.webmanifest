@@ -1,0 +1,19 @@
+{
+  "name": "GoBebas — Belajar Go Interaktif",
+  "short_name": "GoBebas",
+  "description": "Belajar bahasa pemrograman Go (Golang) secara interaktif langsung di browser tanpa batas harian dan bisa dipakai offline.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#faf9f6",
+  "theme_color": "#007D9C",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

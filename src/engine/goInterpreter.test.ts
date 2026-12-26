@@ -6,10 +6,12 @@ import { ALL_LESSONS } from '../data/curriculum';
 import { CHEATSHEET_ENTRIES, PLAYGROUND_TEMPLATES } from '../data/playgroundTemplates';
 import {
   calculateLevel,
+  computeStreakStats,
   DEFAULT_PROGRESS,
   markLessonCompleted,
   mergeProgress,
   parseSavedCode,
+  recordDailyActivity,
 } from '../utils/progressStore';
 import { CloudClient, fetchCloudProgress, upsertCloudProgress } from '../utils/cloudProgress';
 import { getGoSuggestions, getInlineGhostText } from '../utils/goAutocomplete';
@@ -270,6 +272,8 @@ test('Progress store: mergeProgress unions completed lessons, recalculates XP, a
     },
     lastLessonId: 'go-02-komentar-output',
     theme: 'dark' as const,
+    dailyGoal: 3 as const,
+    activityLog: { '2026-12-25': 2, '2026-12-26': 1 },
   };
   const remote = {
     completedLessonIds: ['go-01-halo', 'go-03-kuis-dasar'],
@@ -281,6 +285,8 @@ test('Progress store: mergeProgress unions completed lessons, recalculates XP, a
     },
     lastLessonId: 'go-03-kuis-dasar',
     theme: 'light' as const,
+    dailyGoal: 5 as const,
+    activityLog: { '2026-12-25': 4, '2026-12-24': 1 },
   };
   const xpById = { 'go-01-halo': 15, 'go-02-komentar-output': 20, 'go-03-kuis-dasar': 20 };
 
@@ -291,6 +297,7 @@ test('Progress store: mergeProgress unions completed lessons, recalculates XP, a
   assert.equal(merged.savedCode['go-02-komentar-output']?.code, 'local-newer-code-2');
   assert.equal(merged.savedCode['go-03-kuis-dasar']?.code, 'remote-code-3');
   assert.equal(merged.theme, 'dark');
+  assert.deepEqual(merged.activityLog, { '2026-12-24': 1, '2026-12-25': 4, '2026-12-26': 1 });
 
   const legacyParsed = parseSavedCode({
     'go-01-halo': 'legacy-string',
@@ -366,6 +373,8 @@ test('Cloud progress: fetchCloudProgress and upsertCloudProgress resolve concurr
     },
     lastLessonId: 'go-03-kuis-dasar',
     theme: 'dark' as const,
+    dailyGoal: 3 as const,
+    activityLog: {},
   };
 
   const res = await upsertCloudProgress(
@@ -754,6 +763,86 @@ test('URL state: supports lesson deep-linking and UTF-8 playground share roundtr
   assert.equal(parsedShared.tab, 'playground');
   assert.equal(parsedShared.playgroundCode, sampleCode);
   assert.equal(parsedShared.playgroundStdin, 'Budi 21');
+});
+
+test('Streak stats: tracks active streak, yesterday grace period, year rollover, and 14-day heatmap', () => {
+  const after1 = recordDailyActivity(DEFAULT_PROGRESS, '2026-12-31');
+  const after2 = recordDailyActivity(after1, '2027-01-01');
+  const after3 = recordDailyActivity(after2, '2027-01-01');
+
+  const statsToday = computeStreakStats(after3.activityLog, '2027-01-01');
+  assert.equal(statsToday.currentStreak, 2);
+  assert.equal(statsToday.longestStreak, 2);
+  assert.equal(statsToday.todayCount, 2);
+  assert.equal(statsToday.last14Days.length, 14);
+  assert.equal(statsToday.last14Days[13].date, '2027-01-01');
+  assert.equal(statsToday.last14Days[13].isToday, true);
+
+  // Grace period: next day before completing today's first lesson keeps yesterday's streak
+  const statsNextMorning = computeStreakStats(after3.activityLog, '2027-01-02');
+  assert.equal(statsNextMorning.currentStreak, 2);
+  assert.equal(statsNextMorning.todayCount, 0);
+
+  // Missing a full day resets currentStreak while preserving longestStreak
+  const statsAfterGap = computeStreakStats(after3.activityLog, '2027-01-03');
+  assert.equal(statsAfterGap.currentStreak, 0);
+  assert.equal(statsAfterGap.longestStreak, 2);
+});
+
+test('Cloud progress: falls back gracefully when Supabase schema lacks daily_goal/activity_log columns', async () => {
+  const legacyRow = {
+    user_id: 'user-legacy',
+    completed_lesson_ids: ['go-01-halo'],
+    xp: 15,
+    saved_code: {},
+    last_lesson_id: 'go-01-halo',
+    theme: 'light',
+    updated_at: '2026-12-26T00:00:00Z',
+  };
+  let legacyUpsertedPayload: Record<string, unknown> | null = null;
+
+  const legacyClient: CloudClient = {
+    from: (() => ({
+      select: (cols: string) => ({
+        eq: () => ({
+          maybeSingle: async () => {
+            if (cols.includes('activity_log')) {
+              return { data: null, error: { code: '42703', message: 'column user_progress.activity_log does not exist' } };
+            }
+            return { data: legacyRow, error: null };
+          },
+        }),
+      }),
+      upsert: (payload: Record<string, unknown>) => ({
+        select: () => ({
+          single: async () => {
+            if ('activity_log' in payload || 'daily_goal' in payload) {
+              return { data: null, error: { code: 'PGRST204', message: 'Could not find the daily_goal column' } };
+            }
+            legacyUpsertedPayload = payload;
+            return { data: { updated_at: '2026-12-26T00:05:00Z' }, error: null };
+          },
+        }),
+      }),
+    })) as unknown as CloudClient['from'],
+  };
+
+  const fetched = await fetchCloudProgress('user-legacy', legacyClient);
+  assert.ok(fetched);
+  assert.equal(fetched!.progress.dailyGoal, 3);
+  assert.deepEqual(fetched!.progress.activityLog, {});
+
+  const saved = await upsertCloudProgress(
+    'user-legacy',
+    { ...DEFAULT_PROGRESS, completedLessonIds: ['go-01-halo'], xp: 15, dailyGoal: 5, activityLog: { '2026-12-26': 1 } },
+    null,
+    { 'go-01-halo': 15 },
+    legacyClient,
+  );
+  assert.equal(saved?.updatedAt, '2026-12-26T00:05:00Z');
+  assert.ok(legacyUpsertedPayload);
+  assert.equal('daily_goal' in legacyUpsertedPayload!, false);
+  assert.equal('activity_log' in legacyUpsertedPayload!, false);
 });
 
 

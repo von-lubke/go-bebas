@@ -8,8 +8,16 @@ create table if not exists public.user_progress (
   saved_code jsonb not null default '{}'::jsonb,
   last_lesson_id text not null default 'go-01-halo',
   theme text not null default 'light' check (theme in ('light', 'dark')),
+  daily_goal integer not null default 3 check (daily_goal in (1, 3, 5)),
+  activity_log jsonb not null default '{}'::jsonb,
   updated_at timestamptz not null default now()
 );
+
+-- Safe idempotent migration for existing deployments
+alter table public.user_progress
+  add column if not exists daily_goal integer not null default 3 check (daily_goal in (1, 3, 5));
+alter table public.user_progress
+  add column if not exists activity_log jsonb not null default '{}'::jsonb;
 
 -- Automatically refresh updated_at on every update
 create or replace function public.handle_user_progress_updated_at()
