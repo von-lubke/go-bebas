@@ -10,6 +10,7 @@ export type AstConstraint =
   | { kind: 'structDecl'; name: string }
   | { kind: 'call'; name: string; pkg?: string }
   | { kind: 'switchStmt' }
+  | { kind: 'selectStmt' }
   | { kind: 'forLoop' }
   | { kind: 'rangeLoop' }
   | { kind: 'branch'; keyword: 'break' | 'continue' }
@@ -209,6 +210,13 @@ function matchesInStmt(stmt: Stmt | undefined, constraint: AstConstraint): boole
             (c.exprs ? c.exprs.some((e) => matchesInExpr(e, constraint)) : false) ||
             c.body.some((s) => matchesInStmt(s, constraint)),
         )
+      );
+    case 'SelectStmt':
+      if (constraint.kind === 'selectStmt') return true;
+      return stmt.cases.some(
+        (c) =>
+          (c.comm ? matchesInStmt(c.comm, constraint) : false) ||
+          c.body.some((s) => matchesInStmt(s, constraint)),
       );
     case 'BranchStmt':
       return constraint.kind === 'branch' && stmt.keyword === constraint.keyword;

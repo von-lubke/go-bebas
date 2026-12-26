@@ -175,6 +175,14 @@ const PACKAGE_MEMBERS: Record<string, GoSuggestion[]> = {
       doc: 'Ganti semua kemunculan substring',
       minChapter: 7,
     },
+    {
+      label: 'Builder',
+      insertText: 'Builder',
+      kind: 'type',
+      detail: 'type strings.Builder',
+      doc: 'Perangkai string efisien',
+      minChapter: 10,
+    },
   ],
   strconv: [
     {
@@ -300,6 +308,73 @@ const PACKAGE_MEMBERS: Record<string, GoSuggestion[]> = {
       minChapter: 9,
     },
   ],
+  json: [
+    {
+      label: 'Marshal',
+      insertText: 'Marshal()',
+      cursorOffset: 8,
+      kind: 'func',
+      detail: 'json.Marshal(v) ([]byte, error)',
+      doc: 'Ubah struct/map/slice ke JSON',
+      minChapter: 11,
+    },
+    {
+      label: 'MarshalIndent',
+      insertText: 'MarshalIndent(, "", "  ")',
+      cursorOffset: 14,
+      kind: 'func',
+      detail: 'json.MarshalIndent(v, prefix, indent)',
+      doc: 'Format JSON rapi berindentasi',
+      minChapter: 11,
+    },
+    {
+      label: 'Unmarshal',
+      insertText: 'Unmarshal(, &)',
+      cursorOffset: 10,
+      kind: 'func',
+      detail: 'json.Unmarshal(data, &v) error',
+      doc: 'Parse JSON ke pointer struct/slice',
+      minChapter: 11,
+    },
+  ],
+  slices: [
+    {
+      label: 'Sort',
+      insertText: 'Sort()',
+      cursorOffset: 5,
+      kind: 'func',
+      detail: 'slices.Sort(s)',
+      doc: 'Urutkan slice secara menaik',
+      minChapter: 7,
+    },
+    {
+      label: 'Contains',
+      insertText: 'Contains(, )',
+      cursorOffset: 9,
+      kind: 'func',
+      detail: 'slices.Contains(s, v) bool',
+      doc: 'Cek keberadaan elemen slice',
+      minChapter: 7,
+    },
+    {
+      label: 'Index',
+      insertText: 'Index(, )',
+      cursorOffset: 6,
+      kind: 'func',
+      detail: 'slices.Index(s, v) int',
+      doc: 'Cari indeks elemen (-1 jika tidak ada)',
+      minChapter: 7,
+    },
+    {
+      label: 'Reverse',
+      insertText: 'Reverse()',
+      cursorOffset: 8,
+      kind: 'func',
+      detail: 'slices.Reverse(s)',
+      doc: 'Balik urutan elemen slice',
+      minChapter: 7,
+    },
+  ],
 };
 
 const GLOBAL_SUGGESTIONS: GoSuggestion[] = [
@@ -365,12 +440,20 @@ const GLOBAL_SUGGESTIONS: GoSuggestion[] = [
   { label: 'chan', insertText: 'chan ', kind: 'type', detail: 'channel', doc: 'Channel goroutine', minChapter: 9 },
   { label: 'close', insertText: 'close()', cursorOffset: 6, kind: 'builtin', detail: 'close(ch)', doc: 'Tutup channel', minChapter: 9 },
   { label: 'time', insertText: 'time.', kind: 'pkg', detail: 'package "time"', doc: 'Sleep & durasi', minChapter: 9 },
+
+  // Bab 10-12: Rune, JSON, Select & Slices
+  { label: 'rune', insertText: 'rune', kind: 'type', detail: 'karakter Unicode', doc: 'Tipe rune (int32)', minChapter: 10 },
+  { label: 'byte', insertText: 'byte', kind: 'type', detail: 'byte UTF-8', doc: 'Tipe byte (uint8)', minChapter: 10 },
+  { label: 'slices', insertText: 'slices.', kind: 'pkg', detail: 'package "slices"', doc: 'Helper slice modern', minChapter: 10 },
+  { label: 'json', insertText: 'json.', kind: 'pkg', detail: 'package "encoding/json"', doc: 'Marshal & Unmarshal JSON', minChapter: 11 },
+  { label: 'select', insertText: 'select {\ncase :\n    \ndefault:\n    \n}', cursorOffset: 14, kind: 'kw', detail: 'select channel', doc: 'Pantau banyak channel', minChapter: 12 },
 ];
 
 export function extractImportedPackages(code: string): string[] {
   const pkgs = new Set<string>();
-  for (const match of code.matchAll(/"([a-z]+)"/g)) {
-    const pkg = match[1];
+  for (const match of code.matchAll(/"([a-z0-9_/-]+)"/g)) {
+    const rawPath = match[1];
+    const pkg = rawPath.includes('/') ? rawPath.split('/').pop() ?? rawPath : rawPath;
     if (PACKAGE_MEMBERS[pkg]) {
       pkgs.add(pkg);
     }

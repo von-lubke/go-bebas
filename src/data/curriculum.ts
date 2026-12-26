@@ -1,8 +1,18 @@
 import { CHAPTERS_PART_1 } from './chaptersPart1';
 import { CHAPTERS_PART_2 } from './chaptersPart2';
+import { CHAPTERS_PART_3 } from './chaptersPart3';
 import { Chapter, Lesson } from './types';
 
-export const CURRICULUM_CHAPTERS: Chapter[] = [...CHAPTERS_PART_1, ...CHAPTERS_PART_2];
+const RAW_CHAPTERS: Chapter[] = [...CHAPTERS_PART_1, ...CHAPTERS_PART_2, ...CHAPTERS_PART_3];
+
+let lessonSeq = 1;
+export const CURRICULUM_CHAPTERS: Chapter[] = RAW_CHAPTERS.map((chapter) => ({
+  ...chapter,
+  lessons: chapter.lessons.map((lesson) => ({
+    ...lesson,
+    number: lessonSeq++,
+  })),
+}));
 
 export const ALL_LESSONS: Lesson[] = CURRICULUM_CHAPTERS.flatMap((c) => c.lessons);
 

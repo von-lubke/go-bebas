@@ -11,6 +11,7 @@ import {
   InterfaceMethodSpec,
   ParamSpec,
   ProgramNode,
+  SelectCaseClause,
   Stmt,
   StructFieldSpec,
   SwitchCaseClause,
@@ -318,12 +319,14 @@ class GoParser {
             names.push(this.expect('IDENT', 'Nama field struct diharapkan setelah koma').value);
           }
           const fieldType = this.parseType();
-          // Optional struct tag string
+          // Optional struct tag string (e.g. `json:"nama,omitempty"`)
+          let tag: string | undefined;
           if (this.check('STRING')) {
+            tag = this.cur().value;
             this.pos++;
           }
           for (const n of names) {
-            fields.push({ name: n, type: fieldType });
+            fields.push({ name: n, type: fieldType, tag });
           }
         }
         this.skipSemis();
@@ -489,6 +492,9 @@ class GoParser {
     }
     if (this.check('SWITCH')) {
       return this.parseSwitchStmt();
+    }
+    if (this.check('SELECT')) {
+      return this.parseSelectStmt();
     }
     if (this.match('RETURN')) {
       const values: Expr[] = [];
@@ -743,6 +749,49 @@ class GoParser {
 
     this.expect('RBRACE', 'Diharapkan } untuk menutup switch');
     return { kind: 'SwitchStmt', init, tag, cases, line: start.line };
+  }
+
+  private parseSelectStmt(): Stmt {
+    const start = this.expect('SELECT');
+    this.expect('LBRACE', 'Diharapkan { untuk memulai select');
+    this.skipSemis();
+
+    const cases: SelectCaseClause[] = [];
+    while (!this.check('RBRACE') && !this.check('EOF')) {
+      const clauseLine = this.cur().line;
+      let comm: SelectCaseClause['comm'] = null;
+      if (this.match('CASE')) {
+        const stmt = this.parseSimpleStmt();
+        if (stmt.kind !== 'SendStmt' && stmt.kind !== 'AssignStmt' && stmt.kind !== 'ExprStmt') {
+          throw new GoSyntaxError(
+            'Kasus select harus berupa operasi kirim (ch <- v) atau terima (<-ch)',
+            clauseLine,
+            this.cur().col,
+          );
+        }
+        comm = stmt;
+        this.expect('COLON', 'Diharapkan : setelah kasus select');
+      } else if (this.match('DEFAULT')) {
+        comm = null;
+        this.expect('COLON', 'Diharapkan : setelah default');
+      } else {
+        throw new GoSyntaxError(
+          `Diharapkan 'case' atau 'default' di dalam select, ditemukan '${this.cur().value}'`,
+          this.cur().line,
+          this.cur().col,
+        );
+      }
+      this.skipSemis();
+      const body: Stmt[] = [];
+      while (!this.check('CASE') && !this.check('DEFAULT') && !this.check('RBRACE') && !this.check('EOF')) {
+        body.push(...this.parseStmtList());
+        this.skipSemis();
+      }
+      cases.push({ comm, body, line: clauseLine });
+    }
+
+    this.expect('RBRACE', 'Diharapkan } untuk menutup select');
+    return { kind: 'SelectStmt', cases, line: start.line };
   }
 
   private parseExprList(): Expr[] {

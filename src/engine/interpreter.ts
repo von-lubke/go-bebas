@@ -23,7 +23,138 @@ const KNOWN_STDLIB_PACKAGES = new Set([
   'sort',
   'errors',
   'time',
+  'json',
+  'slices',
 ]);
+
+const UTF8_ENCODER = new TextEncoder();
+const UTF8_DECODER = new TextDecoder();
+
+function stringToUtf8Bytes(s: string): Uint8Array {
+  return UTF8_ENCODER.encode(s);
+}
+
+function bytesSliceToString(items: GoValue[]): string {
+  const bytes = new Uint8Array(items.length);
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    bytes[i] = it.kind === 'int' ? it.value & 0xff : 0;
+  }
+  return UTF8_DECODER.decode(bytes);
+}
+
+function stringToByteSliceValue(s: string): GoValue {
+  const bytes = stringToUtf8Bytes(s);
+  const items: GoValue[] = new Array(bytes.length);
+  for (let i = 0; i < bytes.length; i++) {
+    items[i] = { kind: 'int', value: bytes[i] };
+  }
+  return { kind: 'slice', elemType: 'byte', items };
+}
+
+function parseJsonStructTag(rawTag?: string): { name: string; omitempty: boolean; skip: boolean } {
+  if (!rawTag) return { name: '', omitempty: false, skip: false };
+  const match = rawTag.match(/json:"([^"]*)"/);
+  if (!match) return { name: '', omitempty: false, skip: false };
+  const parts = match[1].split(',');
+  const name = parts[0] ?? '';
+  if (name === '-' && parts.length === 1) {
+    return { name: '', omitempty: false, skip: true };
+  }
+  return {
+    name,
+    omitempty: parts.slice(1).includes('omitempty'),
+    skip: false,
+  };
+}
+
+function isExportedGoField(name: string): boolean {
+  return name.length > 0 && name[0] >= 'A' && name[0] <= 'Z';
+}
+
+function isZeroForJsonOmitEmpty(v: GoValue): boolean {
+  switch (v.kind) {
+    case 'bool': return !v.value;
+    case 'int':
+    case 'float': return v.value === 0;
+    case 'string': return v.value.length === 0;
+    case 'nil': return true;
+    case 'slice': return v.items.length === 0;
+    case 'map': return v.entries.size === 0;
+    case 'pointer': return v.target.value.kind === 'nil';
+    default: return false;
+  }
+}
+
+function goJsonEscapeString(s: string): string {
+  return JSON.stringify(s)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026');
+}
+
+function marshalGoValueToJson(v: GoValue, prefix = '', indent = '', depth = 0): string {
+  const useIndent = indent.length > 0 || prefix.length > 0;
+  const nl = (level: number) => (useIndent ? `\n${prefix}${indent.repeat(level)}` : '');
+  const colon = useIndent ? ': ' : ':';
+
+  switch (v.kind) {
+    case 'nil': return 'null';
+    case 'bool': return v.value ? 'true' : 'false';
+    case 'int': return String(Math.trunc(v.value));
+    case 'float': return Number.isFinite(v.value) ? String(Number(v.value.toPrecision(12))) : 'null';
+    case 'string': return goJsonEscapeString(v.value);
+    case 'pointer': return marshalGoValueToJson(v.target.value, prefix, indent, depth);
+    case 'slice':
+    case 'array': {
+      if (v.kind === 'slice' && (v.elemType === 'byte' || v.elemType === 'uint8')) {
+        const bytes = new Uint8Array(v.items.map((it) => (it.kind === 'int' ? it.value & 0xff : 0)));
+        let bin = '';
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        const b64 = typeof btoa === 'function' ? btoa(bin) : Buffer.from(bytes).toString('base64');
+        return JSON.stringify(b64);
+      }
+      if (v.items.length === 0) return '[]';
+      const inner = v.items
+        .map((it) => `${nl(depth + 1)}${marshalGoValueToJson(it, prefix, indent, depth + 1)}`)
+        .join(',');
+      return `[${inner}${nl(depth)}]`;
+    }
+    case 'map': {
+      if (v.entries.size === 0) return '{}';
+      const keys = Array.from(v.entries.keys()).map((k) => {
+        const rawKey = v.rawKeys.get(k);
+        return { mapKey: k, label: rawKey ? formatValue(rawKey, 'v') : k.slice(2) };
+      });
+      keys.sort((a, b) => (a.label < b.label ? -1 : a.label > b.label ? 1 : 0));
+      const inner = keys
+        .map(({ mapKey, label }) => {
+          const val = v.entries.get(mapKey)!;
+          return `${nl(depth + 1)}${goJsonEscapeString(label)}${colon}${marshalGoValueToJson(val, prefix, indent, depth + 1)}`;
+        })
+        .join(',');
+      return `{${inner}${nl(depth)}}`;
+    }
+    case 'struct': {
+      const pairs: string[] = [];
+      for (const fieldName of v.fieldOrder) {
+        if (!isExportedGoField(fieldName)) continue;
+        const tagInfo = parseJsonStructTag(v.fieldTags?.[fieldName]);
+        if (tagInfo.skip) continue;
+        const fieldVal = v.fields[fieldName].value;
+        if (tagInfo.omitempty && isZeroForJsonOmitEmpty(fieldVal)) continue;
+        const jsonKey = tagInfo.name || fieldName;
+        pairs.push(
+          `${nl(depth + 1)}${goJsonEscapeString(jsonKey)}${colon}${marshalGoValueToJson(fieldVal, prefix, indent, depth + 1)}`,
+        );
+      }
+      if (pairs.length === 0) return '{}';
+      return `{${pairs.join(',')}${nl(depth)}}`;
+    }
+    default:
+      return 'null';
+  }
+}
 
 function undefinedIdentError(name: string, line?: number, message?: string): GoRuntimeError {
   if (KNOWN_STDLIB_PACKAGES.has(name)) {
@@ -56,7 +187,8 @@ export type GoValue =
   | { kind: 'slice'; elemType: string; items: GoValue[] }
   | { kind: 'array'; elemType: string; items: GoValue[] }
   | { kind: 'map'; keyType: string; valType: string; entries: Map<string, GoValue>; rawKeys: Map<string, GoValue> }
-  | { kind: 'struct'; typeName: string; fields: Record<string, Cell>; fieldOrder: string[] }
+  | { kind: 'struct'; typeName: string; fields: Record<string, Cell>; fieldOrder: string[]; fieldTags?: Record<string, string> }
+  | { kind: 'builder'; buf: string }
   | { kind: 'pointer'; target: Cell; elemType: string }
   | { kind: 'chan'; elemType: string; queue: GoValue[]; closed: boolean; bufferSize: number }
   | { kind: 'error'; message: string }
@@ -160,6 +292,7 @@ function goTypeOf(v: GoValue): string {
     case 'array': return `[${v.items.length}]${v.elemType}`;
     case 'map': return `map[${v.keyType}]${v.valType}`;
     case 'struct': return `main.${v.typeName}`;
+    case 'builder': return 'strings.Builder';
     case 'pointer': return `*${v.elemType}`;
     case 'chan': return `chan ${v.elemType}`;
     case 'error': return '*errors.errorString';
@@ -226,6 +359,8 @@ export function formatValue(v: GoValue, verb = 'v', plusFlag = false): string {
       const parts = v.fieldOrder.map((f) => formatValue(v.fields[f].value, 'v'));
       return `{${parts.join(' ')}}`;
     }
+    case 'builder':
+      return v.buf;
     case 'pointer':
       if (v.target.value.kind === 'struct') {
         return `&${formatValue(v.target.value, verb, plusFlag)}`;
@@ -350,7 +485,16 @@ class GoInterpreter {
       for (const k of v.fieldOrder) {
         fields[k] = { value: this.cloneValue(v.fields[k].value) };
       }
-      return { kind: 'struct', typeName: v.typeName, fields, fieldOrder: [...v.fieldOrder] };
+      return {
+        kind: 'struct',
+        typeName: v.typeName,
+        fields,
+        fieldOrder: [...v.fieldOrder],
+        fieldTags: v.fieldTags ? { ...v.fieldTags } : undefined,
+      };
+    }
+    if (v.kind === 'builder') {
+      return { kind: 'builder', buf: v.buf };
     }
     if (v.kind === 'array') {
       return { kind: 'array', elemType: v.elemType, items: v.items.map((it) => this.cloneValue(it)) };
@@ -361,6 +505,9 @@ class GoInterpreter {
   private zeroValue(t: TypeExpr): GoValue {
     switch (t.kind) {
       case 'IdentType': {
+        if (t.pkg === 'strings' && t.name === 'Builder') {
+          return { kind: 'builder', buf: '' };
+        }
         if (['int', 'int8', 'int16', 'int32', 'int64', 'uint', 'uint8', 'uint16', 'uint32', 'uint64', 'byte', 'rune'].includes(t.name)) {
           return { kind: 'int', value: 0 };
         }
@@ -422,11 +569,15 @@ class GoInterpreter {
   private createZeroStruct(typeName: string, specs: StructFieldSpec[]): GoValue {
     const fields: Record<string, Cell> = {};
     const fieldOrder: string[] = [];
+    const fieldTags: Record<string, string> = {};
     for (const f of specs) {
       fields[f.name] = { value: this.zeroValue(f.type) };
       fieldOrder.push(f.name);
+      if (f.tag) {
+        fieldTags[f.name] = f.tag;
+      }
     }
-    return { kind: 'struct', typeName, fields, fieldOrder };
+    return { kind: 'struct', typeName, fields, fieldOrder, fieldTags };
   }
 
   private setupBuiltins(): void {
@@ -441,7 +592,7 @@ class GoInterpreter {
     native('len', (args, line) => {
       const v = args[0];
       if (!v) throw new GoRuntimeError('len() membutuhkan 1 argumen', line);
-      if (v.kind === 'string') return [{ kind: 'int', value: v.value.length }];
+      if (v.kind === 'string') return [{ kind: 'int', value: stringToUtf8Bytes(v.value).length }];
       if (v.kind === 'slice' || v.kind === 'array') return [{ kind: 'int', value: v.items.length }];
       if (v.kind === 'map') return [{ kind: 'int', value: v.entries.size }];
       if (v.kind === 'chan') return [{ kind: 'int', value: v.queue.length }];
@@ -573,6 +724,9 @@ class GoInterpreter {
       if (v.kind === 'string') return [v];
       if (v.kind === 'int') return [{ kind: 'string', value: String.fromCodePoint(v.value) }];
       if (v.kind === 'slice') {
+        if (v.elemType === 'byte' || v.elemType === 'uint8') {
+          return [{ kind: 'string', value: bytesSliceToString(v.items) }];
+        }
         const str = v.items.map((it) => (it.kind === 'int' ? String.fromCodePoint(it.value) : formatValue(it))).join('');
         return [{ kind: 'string', value: str }];
       }
@@ -829,7 +983,185 @@ class GoInterpreter {
       };
     }
 
+    if (pkgPath === 'encoding/json') {
+      return {
+        kind: 'package',
+        name: 'json',
+        exports: {
+          Marshal: fn('json.Marshal', (args, line) => {
+            const val = args[0] ?? { kind: 'nil' };
+            const jsonText = marshalGoValueToJson(val);
+            this.consumeFuel(Math.max(1, jsonText.length), line);
+            return [stringToByteSliceValue(jsonText), { kind: 'nil' }];
+          }),
+          MarshalIndent: fn('json.MarshalIndent', (args, line) => {
+            const val = args[0] ?? { kind: 'nil' };
+            const prefix = args[1]?.kind === 'string' ? args[1].value : '';
+            const indent = args[2]?.kind === 'string' ? args[2].value : '';
+            const jsonText = marshalGoValueToJson(val, prefix, indent, 0);
+            this.consumeFuel(Math.max(1, jsonText.length), line);
+            return [stringToByteSliceValue(jsonText), { kind: 'nil' }];
+          }),
+          Unmarshal: fn('json.Unmarshal', (args, line) => {
+            const raw = args[0];
+            const target = args[1];
+            if (!target || target.kind !== 'pointer') {
+              return [{ kind: 'error', message: 'json: Unmarshal(non-pointer)' }];
+            }
+            let jsonStr = '';
+            if (raw?.kind === 'slice') {
+              jsonStr = bytesSliceToString(raw.items);
+            } else if (raw?.kind === 'string') {
+              jsonStr = raw.value;
+            } else {
+              return [{ kind: 'error', message: 'json: argumen pertama Unmarshal harus []byte' }];
+            }
+            this.consumeFuel(Math.max(1, jsonStr.length), line);
+            let parsed: unknown;
+            try {
+              parsed = JSON.parse(jsonStr);
+            } catch (err) {
+              return [{ kind: 'error', message: err instanceof Error ? err.message : 'invalid JSON' }];
+            }
+            try {
+              target.target.value = this.unmarshalJsonValue(parsed, target.target.value, line);
+              return [{ kind: 'nil' }];
+            } catch (err) {
+              return [{ kind: 'error', message: err instanceof Error ? err.message : 'json unmarshal error' }];
+            }
+          }),
+        },
+      };
+    }
+
+    if (pkgPath === 'slices') {
+      return {
+        kind: 'package',
+        name: 'slices',
+        exports: {
+          Sort: fn('slices.Sort', (args, line) => {
+            const s = args[0];
+            if (!s || s.kind !== 'slice') throw new GoRuntimeError('slices.Sort membutuhkan slice', line);
+            s.items.sort((a, b) => this.compareValues(a, b, line));
+            return [];
+          }),
+          Contains: fn('slices.Contains', (args, line) => {
+            const s = args[0];
+            const target = args[1];
+            if (!s || s.kind !== 'slice') throw new GoRuntimeError('slices.Contains membutuhkan slice', line);
+            const found = Boolean(target && s.items.some((it) => this.valuesEqual(it, target)));
+            return [{ kind: 'bool', value: found }];
+          }),
+          Index: fn('slices.Index', (args, line) => {
+            const s = args[0];
+            const target = args[1];
+            if (!s || s.kind !== 'slice') throw new GoRuntimeError('slices.Index membutuhkan slice', line);
+            const idx = target ? s.items.findIndex((it) => this.valuesEqual(it, target)) : -1;
+            return [{ kind: 'int', value: idx }];
+          }),
+          Reverse: fn('slices.Reverse', (args, line) => {
+            const s = args[0];
+            if (!s || s.kind !== 'slice') throw new GoRuntimeError('slices.Reverse membutuhkan slice', line);
+            s.items.reverse();
+            return [];
+          }),
+        },
+      };
+    }
+
     return { kind: 'package', name: pkgPath, exports: {} };
+  }
+
+  private unmarshalJsonValue(jsVal: unknown, target: GoValue, line: number): GoValue {
+    if (jsVal === null) {
+      if (target.kind === 'pointer') return { kind: 'nil' };
+      return target;
+    }
+
+    if (target.kind === 'pointer') {
+      target.target.value = this.unmarshalJsonValue(jsVal, target.target.value, line);
+      return target;
+    }
+
+    if (target.kind === 'int') {
+      if (typeof jsVal !== 'number') throw new Error(`json: cannot unmarshal ${typeof jsVal} into int`);
+      return { kind: 'int', value: Math.trunc(jsVal) };
+    }
+
+    if (target.kind === 'float') {
+      if (typeof jsVal !== 'number') throw new Error(`json: cannot unmarshal ${typeof jsVal} into float64`);
+      return { kind: 'float', value: jsVal };
+    }
+
+    if (target.kind === 'string') {
+      if (typeof jsVal !== 'string') throw new Error(`json: cannot unmarshal ${typeof jsVal} into string`);
+      return { kind: 'string', value: jsVal };
+    }
+
+    if (target.kind === 'bool') {
+      if (typeof jsVal !== 'boolean') throw new Error(`json: cannot unmarshal ${typeof jsVal} into bool`);
+      return { kind: 'bool', value: jsVal };
+    }
+
+    if (target.kind === 'slice') {
+      if (!Array.isArray(jsVal)) throw new Error(`json: cannot unmarshal into slice`);
+      const items = jsVal.map((item) => {
+        const template = this.zeroValueByName(target.elemType);
+        return this.unmarshalJsonValue(item, template, line);
+      });
+      return { kind: 'slice', elemType: target.elemType, items };
+    }
+
+    if (target.kind === 'map') {
+      if (typeof jsVal !== 'object' || Array.isArray(jsVal)) {
+        throw new Error('json: cannot unmarshal into map');
+      }
+      const entries = new Map<string, GoValue>(target.entries);
+      const rawKeys = new Map<string, GoValue>(target.rawKeys);
+      for (const [k, v] of Object.entries(jsVal as Record<string, unknown>)) {
+        const keyVal: GoValue = { kind: 'string', value: k };
+        const ks = mapKeyStr(keyVal);
+        const template = this.zeroValueByName(target.valType);
+        entries.set(ks, this.unmarshalJsonValue(v, template, line));
+        rawKeys.set(ks, keyVal);
+      }
+      return { kind: 'map', keyType: target.keyType, valType: target.valType, entries, rawKeys };
+    }
+
+    if (target.kind === 'struct') {
+      if (typeof jsVal !== 'object' || Array.isArray(jsVal)) {
+        throw new Error(`json: cannot unmarshal into Go struct ${target.typeName}`);
+      }
+      const obj = jsVal as Record<string, unknown>;
+      const next = this.cloneValue(target) as Extract<GoValue, { kind: 'struct' }>;
+      for (const fieldName of next.fieldOrder) {
+        if (!isExportedGoField(fieldName)) continue;
+        const tagInfo = parseJsonStructTag(next.fieldTags?.[fieldName]);
+        if (tagInfo.skip) continue;
+        const expectedKey = tagInfo.name || fieldName;
+        let matchedKey: string | undefined;
+        if (expectedKey in obj) {
+          matchedKey = expectedKey;
+        } else {
+          const lower = expectedKey.toLowerCase();
+          matchedKey = Object.keys(obj).find((k) => k.toLowerCase() === lower);
+        }
+        if (matchedKey !== undefined) {
+          next.fields[fieldName].value = this.unmarshalJsonValue(
+            obj[matchedKey],
+            next.fields[fieldName].value,
+            line,
+          );
+        }
+      }
+      return next;
+    }
+
+    // Dynamic fallback for interface{} / any
+    if (typeof jsVal === 'string') return { kind: 'string', value: jsVal };
+    if (typeof jsVal === 'number') return Number.isInteger(jsVal) ? { kind: 'int', value: jsVal } : { kind: 'float', value: jsVal };
+    if (typeof jsVal === 'boolean') return { kind: 'bool', value: jsVal };
+    return { kind: 'nil' };
   }
 
   private handleScan(args: GoValue[], line: number): GoValue[] {
@@ -1230,10 +1562,10 @@ class GoInterpreter {
             entries.push([{ kind: 'int', value: idx }, this.cloneValue(item)]);
           });
         } else if (iterable.kind === 'string') {
-          let idx = 0;
+          let byteOffset = 0;
           for (const ch of iterable.value) {
-            entries.push([{ kind: 'int', value: idx }, { kind: 'int', value: ch.codePointAt(0) || 0 }]);
-            idx++;
+            entries.push([{ kind: 'int', value: byteOffset }, { kind: 'int', value: ch.codePointAt(0) || 0 }]);
+            byteOffset += stringToUtf8Bytes(ch).length;
           }
         } else if (iterable.kind === 'map') {
           const keys = Array.from(iterable.entries.keys());
@@ -1362,6 +1694,102 @@ class GoInterpreter {
         ch.queue.push(val);
         return;
       }
+
+      case 'SelectStmt': {
+        this.drainGoroutines();
+        let defaultClause = null;
+        for (const clause of stmt.cases) {
+          if (!clause.comm) {
+            defaultClause = clause;
+            continue;
+          }
+          if (clause.comm.kind === 'SendStmt') {
+            const ch = this.evalExpr(clause.comm.chan, env);
+            if (ch.kind !== 'chan') {
+              throw new GoRuntimeError('Operator <- hanya bisa mengirim ke channel', clause.line);
+            }
+            const canSend = !ch.closed && (ch.bufferSize === 0 || ch.queue.length < ch.bufferSize);
+            if (canSend) {
+              const val = this.cloneValue(this.evalExpr(clause.comm.value, env));
+              ch.queue.push(val);
+              const caseEnv = new Env(env);
+              try {
+                for (const s of clause.body) this.execStmt(s, caseEnv, defers);
+              } catch (sig) {
+                if (!(sig instanceof BreakSignal)) throw sig;
+              }
+              return;
+            }
+          } else if (
+            clause.comm.kind === 'ExprStmt' &&
+            clause.comm.expr.kind === 'UnaryExpr' &&
+            clause.comm.expr.op === '<-'
+          ) {
+            const ch = this.evalExpr(clause.comm.expr.expr, env);
+            if (ch.kind !== 'chan') {
+              throw new GoRuntimeError('Operator <- hanya bisa menerima dari channel', clause.line);
+            }
+            if (ch.queue.length > 0 || ch.closed) {
+              if (ch.queue.length > 0) ch.queue.shift();
+              const caseEnv = new Env(env);
+              try {
+                for (const s of clause.body) this.execStmt(s, caseEnv, defers);
+              } catch (sig) {
+                if (!(sig instanceof BreakSignal)) throw sig;
+              }
+              return;
+            }
+          } else if (
+            clause.comm.kind === 'AssignStmt' &&
+            clause.comm.rhs.length === 1 &&
+            clause.comm.rhs[0].kind === 'UnaryExpr' &&
+            clause.comm.rhs[0].op === '<-'
+          ) {
+            const ch = this.evalExpr(clause.comm.rhs[0].expr, env);
+            if (ch.kind !== 'chan') {
+              throw new GoRuntimeError('Operator <- hanya bisa menerima dari channel', clause.line);
+            }
+            if (ch.queue.length > 0 || ch.closed) {
+              const hadValue = ch.queue.length > 0;
+              const recvVal: GoValue = hadValue ? ch.queue.shift()! : this.zeroValueByName(ch.elemType);
+              const recvOk: GoValue = { kind: 'bool', value: hadValue };
+              const vals = [recvVal, recvOk];
+              const caseEnv = new Env(env);
+              for (let i = 0; i < clause.comm.lhs.length; i++) {
+                const target = clause.comm.lhs[i];
+                const v = this.cloneValue(vals[i] ?? { kind: 'nil' });
+                if (clause.comm.op === ':=' && target.kind === 'IdentExpr') {
+                  if (target.name !== '_') caseEnv.define(target.name, v);
+                } else {
+                  this.assignTarget(target, v, caseEnv, clause.line);
+                }
+              }
+              try {
+                for (const s of clause.body) this.execStmt(s, caseEnv, defers);
+              } catch (sig) {
+                if (!(sig instanceof BreakSignal)) throw sig;
+              }
+              return;
+            }
+          }
+        }
+
+        if (defaultClause) {
+          const defEnv = new Env(env);
+          try {
+            for (const s of defaultClause.body) this.execStmt(s, defEnv, defers);
+          } catch (sig) {
+            if (!(sig instanceof BreakSignal)) throw sig;
+          }
+          return;
+        }
+
+        throw new GoRuntimeError(
+          'fatal error: deadlock — semua case pada select terblokir',
+          stmt.line,
+          'DEADLOCK',
+        );
+      }
     }
   }
 
@@ -1467,10 +1895,22 @@ class GoInterpreter {
   }
 
   private zeroValueByName(name: string): GoValue {
-    if (name === 'int' || name === 'int64') return { kind: 'int', value: 0 };
+    if (['int', 'int8', 'int16', 'int32', 'int64', 'uint', 'uint8', 'uint16', 'uint32', 'uint64', 'byte', 'rune'].includes(name)) {
+      return { kind: 'int', value: 0 };
+    }
     if (name === 'float64' || name === 'float32') return { kind: 'float', value: 0 };
     if (name === 'string') return { kind: 'string', value: '' };
     if (name === 'bool') return { kind: 'bool', value: false };
+    if (name.startsWith('[]')) {
+      return { kind: 'slice', elemType: name.slice(2), items: [] };
+    }
+    const def = this.typeDefs.get(name);
+    if (def) {
+      if (def.kind === 'StructType') {
+        return this.createZeroStruct(name, def.fields);
+      }
+      return this.zeroValue(def);
+    }
     return { kind: 'nil' };
   }
 
@@ -1504,6 +1944,25 @@ class GoInterpreter {
             if (obj.kind === 'struct' && obj.fields[expr.expr.field]) {
               const cell = obj.fields[expr.expr.field];
               return { kind: 'pointer', target: cell, elemType: goTypeOf(cell.value) };
+            }
+          }
+          if (expr.expr.kind === 'IndexExpr') {
+            const obj = this.evalExpr(expr.expr.object, env);
+            const idx = this.evalExpr(expr.expr.index, env);
+            if ((obj.kind === 'slice' || obj.kind === 'array') && idx.kind === 'int') {
+              const i = idx.value;
+              if (i < 0 || i >= obj.items.length) {
+                throw new GoRuntimeError(`Indeks ${i} melebihi panjang ${obj.items.length}`, expr.line);
+              }
+              const cell: Cell = {
+                get value() {
+                  return obj.items[i];
+                },
+                set value(v: GoValue) {
+                  obj.items[i] = v;
+                },
+              };
+              return { kind: 'pointer', target: cell, elemType: obj.elemType };
             }
           }
           // Address of composite literal e.g. &User{Name: "A"}
@@ -1588,6 +2047,73 @@ class GoInterpreter {
         const targetCell: Cell = isPtr ? obj.target : objCell ?? { value: obj };
         const targetVal = targetCell.value;
 
+        if (targetVal.kind === 'builder') {
+          if (expr.field === 'WriteString') {
+            return {
+              kind: 'nativeFunc',
+              name: 'strings.Builder.WriteString',
+              fn: (args, line) => {
+                const s = args[0]?.kind === 'string' ? args[0].value : '';
+                const bytesLen = stringToUtf8Bytes(s).length;
+                this.consumeFuel(Math.max(1, bytesLen), line);
+                targetVal.buf += s;
+                return [{ kind: 'int', value: bytesLen }, { kind: 'nil' }];
+              },
+            };
+          }
+          if (expr.field === 'WriteRune') {
+            return {
+              kind: 'nativeFunc',
+              name: 'strings.Builder.WriteRune',
+              fn: (args, line) => {
+                const cp = args[0]?.kind === 'int' ? args[0].value : 0;
+                const s = String.fromCodePoint(cp);
+                const bytesLen = stringToUtf8Bytes(s).length;
+                this.consumeFuel(Math.max(1, bytesLen), line);
+                targetVal.buf += s;
+                return [{ kind: 'int', value: bytesLen }, { kind: 'nil' }];
+              },
+            };
+          }
+          if (expr.field === 'WriteByte') {
+            return {
+              kind: 'nativeFunc',
+              name: 'strings.Builder.WriteByte',
+              fn: (args, line) => {
+                const b = args[0]?.kind === 'int' ? args[0].value & 0xff : 0;
+                this.consumeFuel(1, line);
+                targetVal.buf += String.fromCharCode(b);
+                return [{ kind: 'nil' }];
+              },
+            };
+          }
+          if (expr.field === 'String') {
+            return {
+              kind: 'nativeFunc',
+              name: 'strings.Builder.String',
+              fn: () => [{ kind: 'string', value: targetVal.buf }],
+            };
+          }
+          if (expr.field === 'Len') {
+            return {
+              kind: 'nativeFunc',
+              name: 'strings.Builder.Len',
+              fn: () => [{ kind: 'int', value: stringToUtf8Bytes(targetVal.buf).length }],
+            };
+          }
+          if (expr.field === 'Reset') {
+            return {
+              kind: 'nativeFunc',
+              name: 'strings.Builder.Reset',
+              fn: () => {
+                targetVal.buf = '';
+                return [];
+              },
+            };
+          }
+          throw new GoRuntimeError(`Method '${expr.field}' tidak ditemukan pada strings.Builder`, expr.line);
+        }
+
         if (targetVal.kind === 'struct') {
           if (targetVal.fields[expr.field]) {
             return targetVal.fields[expr.field].value;
@@ -1632,10 +2158,11 @@ class GoInterpreter {
         }
         if (obj.kind === 'string') {
           if (idx.kind !== 'int') throw new GoRuntimeError('Indeks string harus bertipe integer', expr.line);
-          if (idx.value < 0 || idx.value >= obj.value.length) {
+          const bytes = stringToUtf8Bytes(obj.value);
+          if (idx.value < 0 || idx.value >= bytes.length) {
             throw new GoRuntimeError(`Indeks string ${idx.value} di luar batas`, expr.line);
           }
-          return { kind: 'int', value: obj.value.charCodeAt(idx.value) };
+          return { kind: 'int', value: bytes[idx.value] };
         }
         if (obj.kind === 'map') {
           const ks = mapKeyStr(idx);
@@ -1826,8 +2353,9 @@ class GoInterpreter {
       };
     }
 
-    // Type conversion []byte("hi")
+    // Type conversion []byte("hi") / []rune("hi")
     if (call.callee.kind === 'TypeArgExpr') {
+      const targetType = call.callee.typeExpr;
       const arg = call.args[0] ? this.evalExpr(call.args[0], env) : { kind: 'string' as const, value: '' };
       return {
         callee: {
@@ -1835,11 +2363,18 @@ class GoInterpreter {
           name: 'convert',
           fn: () => {
             if (arg.kind === 'string') {
-              const items: GoValue[] = [];
-              for (let i = 0; i < arg.value.length; i++) {
-                items.push({ kind: 'int', value: arg.value.charCodeAt(i) });
+              if (
+                targetType.kind === 'SliceType' &&
+                targetType.elem.kind === 'IdentType' &&
+                (targetType.elem.name === 'rune' || targetType.elem.name === 'int32')
+              ) {
+                const items: GoValue[] = [];
+                for (const ch of arg.value) {
+                  items.push({ kind: 'int', value: ch.codePointAt(0) ?? 0 });
+                }
+                return [{ kind: 'slice', elemType: 'rune', items }];
               }
-              return [{ kind: 'slice', elemType: 'byte', items }];
+              return [stringToByteSliceValue(arg.value)];
             }
             return [arg];
           },
