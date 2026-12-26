@@ -1,18 +1,28 @@
 import React, { useState } from 'react';
-import { Check, Copy } from 'lucide-react';
+import { Check, Copy, Play, Terminal, X } from 'lucide-react';
+import { GoRunResult, runGoCode } from '../engine/interpreter';
 import { HIGHLIGHT_CLASS, highlightGoCode } from '../utils/goHighlight';
 
 export function GoCodeBlock({
   code,
   caption,
   compact = false,
+  runnable,
 }: {
   code: string;
   caption?: string;
   compact?: boolean;
+  runnable?: boolean;
 }) {
   const [copied, setCopied] = useState(false);
+  const [runResult, setRunResult] = useState<GoRunResult | null>(null);
   const tokens = highlightGoCode(code);
+
+  const canRun =
+    runnable ??
+    (/\bpackage\s+main\b/.test(code) &&
+      /\bfunc\s+main\s*\(/.test(code) &&
+      !/\bfmt\.Scan(?:ln|f)?\s*\(/.test(code));
 
   const handleCopy = () => {
     navigator.clipboard?.writeText(code).catch(() => {});
@@ -20,21 +30,38 @@ export function GoCodeBlock({
     window.setTimeout(() => setCopied(false), 1600);
   };
 
+  const handleRunExample = () => {
+    setRunResult(runGoCode(code));
+  };
+
   return (
     <div className="rounded-lg border border-slate-800 bg-slate-950 overflow-hidden my-3">
-      <div className="flex items-center justify-between px-3.5 py-2 border-b border-slate-800/80 bg-slate-900/70">
+      <div className="flex items-center justify-between gap-2 px-3.5 py-2 border-b border-slate-800/80 bg-slate-900/70">
         <span className="text-xs font-mono text-slate-400 truncate">
           {caption || 'Contoh Go'}
         </span>
-        <button
-          type="button"
-          onClick={handleCopy}
-          aria-label="Salin contoh kode"
-          className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-        >
-          {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-          <span>{copied ? 'Disalin' : 'Salin'}</span>
-        </button>
+        <div className="flex items-center gap-3 shrink-0">
+          {canRun && (
+            <button
+              type="button"
+              onClick={handleRunExample}
+              aria-label="Jalankan contoh kode"
+              className="inline-flex items-center gap-1 text-xs font-medium text-sky-400 hover:text-sky-300 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Play className="w-3 h-3 fill-current" />
+              <span>Jalankan</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleCopy}
+            aria-label="Salin contoh kode"
+            className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+            <span>{copied ? 'Disalin' : 'Salin'}</span>
+          </button>
+        </div>
       </div>
       <pre
         className={`font-mono overflow-x-auto leading-6 ${
@@ -49,6 +76,31 @@ export function GoCodeBlock({
           ))}
         </code>
       </pre>
+      {runResult && (
+        <div className="border-t border-slate-800/90 bg-black/55 px-3.5 py-2.5 text-xs font-mono">
+          <div className="flex items-center justify-between gap-2 text-[11px] text-slate-400 mb-1.5">
+            <span className="inline-flex items-center gap-1.5">
+              <Terminal className="w-3 h-3 text-sky-400" />
+              <span>Output Contoh ({runResult.executionMs} ms)</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setRunResult(null)}
+              aria-label="Tutup output contoh"
+              className="text-slate-500 hover:text-slate-200 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          {runResult.error ? (
+            <div className="text-rose-400 whitespace-pre-wrap break-words">{runResult.error}</div>
+          ) : (
+            <pre className="m-0 text-emerald-300 whitespace-pre-wrap break-words leading-5">
+              {runResult.stdout || '(selesai tanpa output)'}
+            </pre>
+          )}
+        </div>
+      )}
     </div>
   );
 }

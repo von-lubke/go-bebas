@@ -32,10 +32,12 @@ import {
   setSoundEnabled,
 } from './utils/soundEffects';
 import {
+  DailyGoalTarget,
   DEFAULT_PROGRESS,
   loadProgress,
   markLessonCompleted,
   mergeProgress,
+  recordDailyActivity,
   saveProgress,
   UserProgress,
 } from './utils/progressStore';
@@ -257,7 +259,17 @@ export default function App() {
   };
 
   const handleCompleteLesson = (lessonId: string, xpReward: number) => {
-    setProgress((prev) => markLessonCompleted(prev, lessonId, xpReward).next);
+    setProgress((prev) => {
+      const { next, newlyEarnedXp } = markLessonCompleted(prev, lessonId, xpReward);
+      return newlyEarnedXp > 0 ? next : recordDailyActivity(prev);
+    });
+  };
+
+  const handleChangeDailyGoal = (dailyGoal: DailyGoalTarget) => {
+    setProgress((prev) => ({
+      ...prev,
+      dailyGoal,
+    }));
   };
 
   const handleToggleTheme = () => {
@@ -431,8 +443,11 @@ export default function App() {
           <RoadmapView
             completedLessonIds={progress.completedLessonIds}
             xp={progress.xp}
+            dailyGoal={progress.dailyGoal}
+            activityLog={progress.activityLog}
             theme={progress.theme}
             onToggleTheme={handleToggleTheme}
+            onChangeDailyGoal={handleChangeDailyGoal}
             onSelectLesson={handleSelectLesson}
             onOpenPlayground={() => setActiveTab('playground')}
             onResetProgress={handleResetProgress}
