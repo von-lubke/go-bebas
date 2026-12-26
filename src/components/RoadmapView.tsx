@@ -82,7 +82,9 @@ export function RoadmapView({
         <div className="lg:col-span-7 space-y-4">
           <div className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-wider font-semibold gb-accent">
             <BookOpen className="w-3.5 h-3.5" />
-            <span>Go Fundamentals · 09 Bab · 32 Materi</span>
+            <span>
+              Go Fundamentals · {String(CURRICULUM_CHAPTERS.length).padStart(2, '0')} Bab · {ALL_LESSONS.length} Materi
+            </span>
           </div>
 
           <h1 className="text-3xl sm:text-[42px] font-display font-bold gb-ink leading-[1.12] text-balance">

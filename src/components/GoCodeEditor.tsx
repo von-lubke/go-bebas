@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Check, Copy, RotateCcw } from 'lucide-react';
+import { AlignLeft, Check, Copy, RotateCcw } from 'lucide-react';
 import {
   AutocompleteContext,
   AutocompleteResult,
@@ -7,6 +7,7 @@ import {
   getInlineGhostText,
   GoSuggestion,
 } from '../utils/goAutocomplete';
+import { formatGoCode } from '../utils/goFormat';
 import { HIGHLIGHT_CLASS, highlightGoCode } from '../utils/goHighlight';
 
 interface GoCodeEditorProps {
@@ -17,6 +18,7 @@ interface GoCodeEditorProps {
   fileName?: string;
   minHeightClass?: string;
   autocompleteContext?: AutocompleteContext;
+  errorLine?: number | null;
 }
 
 const SHARED_EDITOR_TEXT_CLASSES =
@@ -39,11 +41,13 @@ export function GoCodeEditor({
   fileName = 'main.go',
   minHeightClass = 'min-h-[300px]',
   autocompleteContext,
+  errorLine = null,
 }: GoCodeEditorProps) {
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const preClipRef = useRef<HTMLDivElement | null>(null);
   const preRef = useRef<HTMLPreElement | null>(null);
   const gutterInnerRef = useRef<HTMLDivElement | null>(null);
+  const errorBandRef = useRef<HTMLDivElement | null>(null);
   const hTrackRef = useRef<HTMLDivElement | null>(null);
   const hThumbRef = useRef<HTMLDivElement | null>(null);
   const vTrackRef = useRef<HTMLDivElement | null>(null);
@@ -53,6 +57,7 @@ export function GoCodeEditor({
   const prevScrollOffsetRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const hasOverflowRef = useRef<{ x: boolean; y: boolean }>({ x: false, y: false });
   const [copied, setCopied] = useState(false);
+  const [formatted, setFormatted] = useState(false);
   const [isEditorHovered, setIsEditorHovered] = useState(false);
   const [isScrolling, setIsScrolling] = useState(false);
   const [draggingAxis, setDraggingAxis] = useState<'x' | 'y' | null>(null);
@@ -120,6 +125,9 @@ export function GoCodeEditor({
     }
     if (gutterInnerRef.current) {
       gutterInnerRef.current.style.transform = `translate3d(0, ${-sy}px, 0)`;
+    }
+    if (errorBandRef.current) {
+      errorBandRef.current.style.transform = `translate3d(0, ${-sy}px, 0)`;
     }
 
     const maxScrollX = Math.max(0, sw - cw);
@@ -362,6 +370,13 @@ export function GoCodeEditor({
       }
     }
 
+    // Shift+Alt+F -> format Go code
+    if (e.shiftKey && e.altKey && (e.key === 'F' || e.key === 'f')) {
+      e.preventDefault();
+      handleFormat();
+      return;
+    }
+
     // Ctrl+Enter / Cmd+Enter -> trigger run/check
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && onShortcutRun) {
       e.preventDefault();
@@ -490,11 +505,24 @@ export function GoCodeEditor({
     }
   };
 
+  const handleFormat = () => {
+    const next = formatGoCode(value);
+    if (next !== value) {
+      onChange(next);
+    }
+    setAc(null);
+    setFormatted(true);
+    window.setTimeout(() => setFormatted(false), 1400);
+  };
+
   const handleCopy = () => {
     navigator.clipboard?.writeText(value).catch(() => {});
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1600);
   };
+
+  const validErrorLine =
+    typeof errorLine === 'number' && errorLine >= 1 && errorLine <= lineCount ? errorLine : null;
 
   const activeSuggestion = ac && ac.items.length > 0 ? ac.items[acIndex] ?? ac.items[0] : null;
   const showHorizontal = overflowFlags.x && (isEditorHovered || isScrolling || draggingAxis === 'x');
@@ -517,7 +545,16 @@ export function GoCodeEditor({
             {value.split('\n').length} baris
           </span>
         </div>
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={handleFormat}
+            title="Rapikan indentasi kode (Shift+Alt+F)"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-slate-300 hover:text-white rounded-md hover:bg-slate-800/80 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            {formatted ? <Check className="w-3.5 h-3.5 text-teal-400" /> : <AlignLeft className="w-3.5 h-3.5" />}
+            <span>{formatted ? 'Dirapikan' : 'Format'}</span>
+          </button>
           <button
             type="button"
             onClick={handleCopy}
@@ -556,9 +593,18 @@ export function GoCodeEditor({
             className="py-4 pr-3 pl-2 text-right font-mono font-normal text-[13px] leading-6 tracking-normal text-slate-600 tabular-nums will-change-transform"
             style={SHARED_EDITOR_TEXT_STYLE}
           >
-            {Array.from({ length: lineCount }, (_, idx) => (
-              <div key={idx}>{idx + 1}</div>
-            ))}
+            {Array.from({ length: lineCount }, (_, idx) => {
+              const isErr = validErrorLine === idx + 1;
+              return (
+                <div
+                  key={idx}
+                  data-error-line={isErr ? 'true' : undefined}
+                  className={isErr ? '-mx-2 px-2 bg-rose-500/20 text-rose-300 font-semibold' : undefined}
+                >
+                  {idx + 1}
+                </div>
+              );
+            })}
           </div>
         </div>
 
@@ -570,6 +616,14 @@ export function GoCodeEditor({
             className="pointer-events-none absolute top-0 left-0 overflow-hidden"
             style={{ width: '100%', height: '100%' }}
           >
+            {validErrorLine !== null && (
+              <div
+                ref={errorBandRef}
+                data-editor-error-band={validErrorLine}
+                className="pointer-events-none absolute left-0 right-0 h-6 bg-rose-500/14 border-l-2 border-rose-400 will-change-transform"
+                style={{ top: `${16 + (validErrorLine - 1) * 24}px` }}
+              />
+            )}
             <pre
               ref={preRef}
               className={`block min-w-full min-h-full w-max will-change-transform ${SHARED_EDITOR_TEXT_CLASSES}`}

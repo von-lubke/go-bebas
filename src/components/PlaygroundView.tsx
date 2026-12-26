@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { FileCode2, Play, Terminal, Trash2 } from 'lucide-react';
+import { Check, FileCode2, Play, Share2, Terminal, Trash2 } from 'lucide-react';
 import { PLAYGROUND_TEMPLATES } from '../data/playgroundTemplates';
 import { GoRunResult, runGoCode } from '../engine/interpreter';
 import { getGoErrorHint } from '../utils/goDiagnostics';
+import { buildPlaygroundShareUrl } from '../utils/urlState';
 import { GoCodeEditor } from './GoCodeEditor';
 
 interface PlaygroundViewProps {
@@ -16,13 +17,17 @@ export function PlaygroundView({ initialCode, initialStdin }: PlaygroundViewProp
   const [code, setCode] = useState<string>(initialCode || defaultTemplate.code);
   const [stdin, setStdin] = useState<string>(initialStdin ?? defaultTemplate.stdin ?? '');
   const [result, setResult] = useState<GoRunResult | null>(null);
+  const [errorLine, setErrorLine] = useState<number | null>(null);
+  const [shareStatus, setShareStatus] = useState<'idle' | 'copied' | 'tooLarge'>('idle');
 
   useEffect(() => {
     if (initialCode) {
       setCode(initialCode);
       setStdin(initialStdin ?? '');
       setActiveTemplateId('custom');
-      setResult(runGoCode(initialCode, initialStdin ?? ''));
+      const res = runGoCode(initialCode, initialStdin ?? '');
+      setResult(res);
+      setErrorLine(res.errorMeta?.line ?? null);
     }
   }, [initialCode, initialStdin]);
 
@@ -33,11 +38,27 @@ export function PlaygroundView({ initialCode, initialStdin }: PlaygroundViewProp
     setCode(found.code);
     setStdin(found.stdin ?? '');
     setResult(null);
+    setErrorLine(null);
   };
 
   const handleRun = () => {
     const res = runGoCode(code, stdin);
     setResult(res);
+    setErrorLine(res.errorMeta?.line ?? null);
+  };
+
+  const handleShareLink = () => {
+    if (typeof window === 'undefined') return;
+    const { url, tooLarge } = buildPlaygroundShareUrl(window.location.href, code, stdin);
+    if (tooLarge || !url) {
+      setShareStatus('tooLarge');
+      window.setTimeout(() => setShareStatus('idle'), 2600);
+      return;
+    }
+    window.history.replaceState(null, '', url);
+    navigator.clipboard?.writeText(url).catch(() => {});
+    setShareStatus('copied');
+    window.setTimeout(() => setShareStatus('idle'), 2000);
   };
 
   return (
@@ -56,14 +77,35 @@ export function PlaygroundView({ initialCode, initialStdin }: PlaygroundViewProp
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleRun}
-          className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-lg gb-accent-bg transition-colors whitespace-nowrap shrink-0 self-start md:self-auto cursor-pointer"
-        >
-          <Play className="w-4 h-4 fill-current" />
-          <span>Jalankan Kode</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5 self-start md:self-auto shrink-0">
+          <button
+            type="button"
+            onClick={handleShareLink}
+            className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-lg border gb-border gb-surface gb-ink hover:bg-[var(--gb-subtle)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            {shareStatus === 'copied' ? (
+              <Check className="w-4 h-4" style={{ color: 'var(--gb-emerald)' }} />
+            ) : (
+              <Share2 className="w-4 h-4 gb-accent" />
+            )}
+            <span>
+              {shareStatus === 'copied'
+                ? 'Link Disalin'
+                : shareStatus === 'tooLarge'
+                  ? 'Kode terlalu panjang'
+                  : 'Bagikan Link'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleRun}
+            className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-lg gb-accent-bg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Play className="w-4 h-4 fill-current" />
+            <span>Jalankan Kode</span>
+          </button>
+        </div>
       </div>
 
       {/* Template Selector */}
@@ -102,14 +144,19 @@ export function PlaygroundView({ initialCode, initialStdin }: PlaygroundViewProp
         <div className="lg:col-span-7 min-w-0 flex flex-col min-h-[480px]">
           <GoCodeEditor
             value={code}
-            onChange={setCode}
+            onChange={(next) => {
+              setErrorLine(null);
+              setCode(next);
+            }}
             onReset={() => {
               const found = PLAYGROUND_TEMPLATES.find((t) => t.id === activeTemplateId) || defaultTemplate;
               setCode(found.code);
               setStdin(found.stdin ?? '');
               setResult(null);
+              setErrorLine(null);
             }}
             onShortcutRun={handleRun}
+            errorLine={errorLine}
             fileName="playground.go"
             minHeightClass="min-h-[440px]"
           />
