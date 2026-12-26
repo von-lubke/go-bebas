@@ -39,8 +39,9 @@ import {
   saveProgress,
   UserProgress,
 } from './utils/progressStore';
+import { AppTab, buildAppUrl, parseAppUrlState } from './utils/urlState';
 
-type ActiveTab = 'roadmap' | 'workspace' | 'playground' | 'cheatsheet';
+type ActiveTab = AppTab;
 
 const LESSON_XP_BY_ID: Record<string, number> = Object.fromEntries(
   ALL_LESSONS.map((lesson) => [lesson.id, lesson.xp]),
@@ -48,20 +49,26 @@ const LESSON_XP_BY_ID: Record<string, number> = Object.fromEntries(
 
 export default function App() {
   const [progress, setProgress] = useState<UserProgress>(() => loadProgress());
-  const [activeTab, setActiveTab] = useState<ActiveTab>(() => {
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get('autostart') === '1') return 'workspace';
-    }
-    return 'roadmap';
+  const initialUrlState = useRef(
+    typeof window !== 'undefined' ? parseAppUrlState(window.location.search) : { tab: 'roadmap' as ActiveTab },
+  );
+  const [activeTab, setActiveTab] = useState<ActiveTab>(() => initialUrlState.current.tab);
+  const [activeLessonId, setActiveLessonId] = useState<string>(() => {
+    const urlLesson = initialUrlState.current.lessonId;
+    if (urlLesson && getLessonById(urlLesson)) return urlLesson;
+    return loadProgress().lastLessonId || ALL_LESSONS[0].id;
   });
-  const [activeLessonId, setActiveLessonId] = useState<string>(
-    () => loadProgress().lastLessonId || ALL_LESSONS[0].id
-  );
-  const [playgroundSeed, setPlaygroundSeed] = useState<{ code: string; stdin?: string } | null>(
-    null
-  );
+  const [playgroundSeed, setPlaygroundSeed] = useState<{ code: string; stdin?: string } | null>(() => {
+    if (initialUrlState.current.playgroundCode) {
+      return {
+        code: initialUrlState.current.playgroundCode,
+        stdin: initialUrlState.current.playgroundStdin,
+      };
+    }
+    return null;
+  });
   const [soundEnabled, setSoundEnabledState] = useState<boolean>(() => isSoundEnabled());
+  const skipNextHistoryPushRef = useRef<boolean>(true);
 
   // Supabase auth & cloud sync state
   const [user, setUser] = useState<User | null>(null);
@@ -88,6 +95,40 @@ export default function App() {
   useEffect(() => {
     saveProgress(progress);
   }, [progress]);
+
+  // Sync navigation state to URL query params for deep-linking & browser Back/Forward
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (skipNextHistoryPushRef.current) {
+      skipNextHistoryPushRef.current = false;
+      return;
+    }
+    const nextUrl = buildAppUrl(window.location.href, {
+      tab: activeTab,
+      lessonId: activeTab === 'workspace' ? activeLessonId : undefined,
+    });
+    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (nextUrl !== currentUrl) {
+      window.history.pushState(null, '', nextUrl);
+    }
+  }, [activeTab, activeLessonId]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handlePopState = () => {
+      const parsed = parseAppUrlState(window.location.search);
+      skipNextHistoryPushRef.current = true;
+      setActiveTab(parsed.tab);
+      if (parsed.lessonId && getLessonById(parsed.lessonId)) {
+        setActiveLessonId(parsed.lessonId);
+      }
+      if (parsed.playgroundCode) {
+        setPlaygroundSeed({ code: parsed.playgroundCode, stdin: parsed.playgroundStdin });
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   // Hydrate & merge cloud progress on sign-in
   const hydrateAndSyncUser = useCallback(async (signedInUser: User) => {

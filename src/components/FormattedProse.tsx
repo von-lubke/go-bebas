@@ -67,7 +67,7 @@ export function FormattedProse({ text }: { text: string }) {
         return (
           <code
             key={idx}
-            className="font-mono text-[0.88em] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-sky-700 dark:text-sky-300 border border-slate-200/80 dark:border-slate-700/80"
+            className="font-mono text-[0.88em] px-1.5 py-0.5 rounded gb-subtle gb-accent border gb-border"
           >
             {part.slice(1, -1)}
           </code>
@@ -75,7 +75,7 @@ export function FormattedProse({ text }: { text: string }) {
       }
       if (part.startsWith('**') && part.endsWith('**') && part.length >= 4) {
         return (
-          <strong key={idx} className="font-semibold text-slate-900 dark:text-white">
+          <strong key={idx} className="font-semibold gb-ink">
             {part.slice(2, -2)}
           </strong>
         );
@@ -85,14 +85,18 @@ export function FormattedProse({ text }: { text: string }) {
   };
 
   return (
-    <div className="space-y-2 text-[15px] leading-relaxed text-slate-700 dark:text-slate-300">
+    <div className="space-y-2 text-[15px] leading-relaxed gb-secondary">
       {lines.map((line, i) => {
         const trimmed = line.trim();
         if (!trimmed) return <div key={i} className="h-1" />;
         if (trimmed.startsWith('- ')) {
           return (
             <div key={i} className="flex items-start gap-2.5 pl-1">
-              <span className="mt-2 w-1.5 h-1.5 rounded-full bg-sky-500 shrink-0" aria-hidden="true" />
+              <span
+                className="mt-2 w-1.5 h-1.5 rounded-full shrink-0"
+                style={{ backgroundColor: 'var(--gb-accent)' }}
+                aria-hidden="true"
+              />
               <span>{renderInline(trimmed.slice(2))}</span>
             </div>
           );

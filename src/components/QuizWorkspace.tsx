@@ -172,11 +172,11 @@ export function QuizWorkspace({
       </div>
 
       {/* Action Footer */}
-      <div className="mt-8 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="text-sm text-slate-600 dark:text-slate-300">
+      <div className="mt-8 rounded-xl border gb-border gb-surface p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="text-sm gb-secondary">
           {!submitted ? (
             <span className="tabular-nums">
-              Terjawab: <strong className="text-slate-900 dark:text-white">{answeredCount}</strong> dari {totalQuestions} pertanyaan
+              Terjawab: <strong className="gb-ink">{answeredCount}</strong> dari {totalQuestions} pertanyaan
             </span>
           ) : allCorrect ? (
             <div
@@ -204,7 +204,7 @@ export function QuizWorkspace({
             <button
               type="button"
               onClick={handleRetry}
-              className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-lg border gb-border gb-surface gb-ink hover:bg-[var(--gb-subtle)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" />
               <span>Ulangi Kuis</span>

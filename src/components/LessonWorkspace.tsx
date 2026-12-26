@@ -32,6 +32,7 @@ import { launchCelebrationConfetti } from '../utils/confetti';
 import { playErrorSound, playSuccessSound } from '../utils/soundEffects';
 import { extractImportedPackages } from '../utils/goAutocomplete';
 import { getGoErrorHint } from '../utils/goDiagnostics';
+import { computeOutputDiff } from '../utils/outputDiff';
 import { FormattedProse, GoCodeBlock } from './FormattedProse';
 import { GoCodeEditor } from './GoCodeEditor';
 import { QuizWorkspace } from './QuizWorkspace';
@@ -60,12 +61,14 @@ export function LessonWorkspace({
   onCompleteLesson,
 }: LessonWorkspaceProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [mobilePane, setMobilePane] = useState<'materi' | 'editor' | 'tes'>('materi');
   const [consoleTab, setConsoleTab] = useState<'tests' | 'output'>('tests');
   const [revealedHints, setRevealedHints] = useState(0);
   const [showSolution, setShowSolution] = useState(false);
   const [customStdin, setCustomStdin] = useState('');
   const [runResult, setRunResult] = useState<GoRunResult | null>(null);
   const [evalResult, setEvalResult] = useState<LessonEvaluationResult | null>(null);
+  const [editorErrorLine, setEditorErrorLine] = useState<number | null>(null);
   const [justEarnedXp, setJustEarnedXp] = useState<number>(0);
   const [feedbackSeq, setFeedbackSeq] = useState<number>(0);
 
@@ -85,9 +88,11 @@ export function LessonWorkspace({
     setShowSolution(false);
     setRunResult(null);
     setEvalResult(null);
+    setEditorErrorLine(null);
     setJustEarnedXp(0);
     setFeedbackSeq(0);
     setConsoleTab('tests');
+    setMobilePane('materi');
     setCustomStdin(lesson.kind !== 'quiz' ? lesson.defaultStdin ?? '' : '');
   }, [lesson.id, lesson.kind]);
 
@@ -95,14 +100,19 @@ export function LessonWorkspace({
     if (!codingLesson) return;
     const res = runGoCode(currentCode, customStdin);
     setRunResult(res);
+    setEditorErrorLine(res.errorMeta?.line ?? null);
     setConsoleTab('output');
+    setMobilePane('tes');
   };
 
   const handleCheckAnswer = () => {
     if (!codingLesson) return;
     const evaluation = evaluateLessonCode(currentCode, codingLesson.testCases);
     setEvalResult(evaluation);
+    const firstErrLine = evaluation.results.find((r) => !r.passed && r.errorMeta?.line)?.errorMeta?.line ?? null;
+    setEditorErrorLine(firstErrLine);
     setConsoleTab('tests');
+    setMobilePane('tes');
     setFeedbackSeq((s) => s + 1);
     if (evaluation.allPassed) {
       const wasCompleted = completedLessonIds.includes(codingLesson.id);
@@ -121,11 +131,14 @@ export function LessonWorkspace({
     onCodeChange(codingLesson.id, codingLesson.starterCode);
     setEvalResult(null);
     setRunResult(null);
+    setEditorErrorLine(null);
   };
 
   const handleApplySolution = () => {
     if (!codingLesson) return;
     onCodeChange(codingLesson.id, codingLesson.solutionCode);
+    setEditorErrorLine(null);
+    setMobilePane('editor');
   };
 
   return (
@@ -190,6 +203,46 @@ export function LessonWorkspace({
         </div>
       </div>
 
+      {/* Mobile Segmented Bar (< lg) */}
+      {lesson.kind !== 'quiz' && (
+        <div
+          role="tablist"
+          aria-label="Bagian ruang belajar"
+          className="lg:hidden grid grid-cols-3 border-b gb-border gb-surface px-3 py-1.5 gap-1.5 shrink-0"
+        >
+          {(
+            [
+              { id: 'materi', label: 'Materi' },
+              { id: 'editor', label: 'Editor' },
+              {
+                id: 'tes',
+                label: evalResult
+                  ? `Tes (${evalResult.passedCount}/${evalResult.totalCount})`
+                  : `Hasil Tes`,
+              },
+            ] as const
+          ).map((seg) => {
+            const active = mobilePane === seg.id;
+            return (
+              <button
+                key={seg.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setMobilePane(seg.id)}
+                className={`py-1.5 px-2 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap truncate ${
+                  active
+                    ? 'gb-accent-bg'
+                    : 'gb-subtle gb-secondary hover:text-[var(--gb-ink)]'
+                }`}
+              >
+                {seg.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {/* Main Content Area: Quiz vs Split Coding Workspace */}
       {lesson.kind === 'quiz' ? (
         <div className="flex-1 overflow-y-auto">
@@ -202,9 +255,13 @@ export function LessonWorkspace({
           />
         </div>
       ) : (
-        <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 overflow-y-auto lg:overflow-hidden">
+        <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
           {/* Left Pane: Editorial Reading Pane */}
-          <div className="lg:col-span-5 min-w-0 lg:h-full lg:overflow-y-auto border-b lg:border-b-0 lg:border-r gb-border gb-surface p-5 sm:p-7 space-y-6">
+          <div
+            className={`${
+              mobilePane === 'materi' ? 'block' : 'hidden'
+            } lg:block lg:col-span-5 min-w-0 h-full overflow-y-auto lg:border-r gb-border gb-surface p-5 sm:p-7 space-y-6`}
+          >
             {/* Header */}
             <div>
               <div className="flex items-center flex-wrap gap-2 font-mono text-xs gb-muted mb-2 tabular-nums">
@@ -340,55 +397,74 @@ export function LessonWorkspace({
           </div>
 
           {/* Right Pane: Code Editor + Action Bar + Console / Tests */}
-          <div className="lg:col-span-7 min-w-0 lg:h-full flex flex-col min-h-[640px] lg:min-h-0 p-4 gap-3 gb-subtle">
-            {/* Code Editor */}
-            <GoCodeEditor
-              value={currentCode}
-              onChange={(next) => onCodeChange(codingLesson!.id, next)}
-              onReset={handleResetCode}
-              onShortcutRun={handleCheckAnswer}
-              minHeightClass="min-h-[260px] lg:min-h-[160px]"
-              autocompleteContext={{
-                chapterNumber: chapter?.number,
-                allowedPackages: extractImportedPackages(
-                  `${codingLesson!.starterCode}\n${codingLesson!.solutionCode}`,
-                ),
-                scopeLabel: chapter ? `Bab ${chapter.number} · ${chapter.title}` : undefined,
-              }}
-            />
+          <div
+            className={`${
+              mobilePane === 'materi' ? 'hidden' : 'flex'
+            } lg:flex lg:col-span-7 min-w-0 h-full flex-col min-h-0 p-3 sm:p-4 gap-3 gb-subtle`}
+          >
+            {/* Editor + Action Bar Wrapper */}
+            <div
+              className={`${
+                mobilePane === 'editor' ? 'flex' : 'hidden'
+              } lg:flex flex-col flex-1 min-h-0 gap-3`}
+            >
+              {/* Code Editor */}
+              <GoCodeEditor
+                value={currentCode}
+                onChange={(next) => {
+                  setEditorErrorLine(null);
+                  onCodeChange(codingLesson!.id, next);
+                }}
+                onReset={handleResetCode}
+                onShortcutRun={handleCheckAnswer}
+                errorLine={editorErrorLine}
+                minHeightClass="min-h-[260px] lg:min-h-[160px]"
+                autocompleteContext={{
+                  chapterNumber: chapter?.number,
+                  allowedPackages: extractImportedPackages(
+                    `${codingLesson!.starterCode}\n${codingLesson!.solutionCode}`,
+                  ),
+                  scopeLabel: chapter ? `Bab ${chapter.number} · ${chapter.title}` : undefined,
+                }}
+              />
 
-            {/* Primary Action Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
-              <div className="text-xs gb-muted">
-                Pintasan: <kbd className="font-mono px-1.5 py-0.5 rounded gb-surface border gb-border gb-ink">Ctrl</kbd> + <kbd className="font-mono px-1.5 py-0.5 rounded gb-surface border gb-border gb-ink">Enter</kbd> untuk periksa jawaban
-              </div>
+              {/* Primary Action Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
+                <div className="hidden sm:block text-xs gb-muted">
+                  Pintasan: <kbd className="font-mono px-1.5 py-0.5 rounded gb-surface border gb-border gb-ink">Ctrl</kbd> + <kbd className="font-mono px-1.5 py-0.5 rounded gb-surface border gb-border gb-ink">Enter</kbd> untuk periksa jawaban
+                </div>
 
-              <div className="flex items-center gap-2.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={handleRunFree}
-                  className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg border gb-border gb-surface gb-ink hover:opacity-85 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <Play className="w-4 h-4 gb-accent" />
-                  <span>Jalankan</span>
-                </button>
+                <div className="flex items-center gap-2.5 shrink-0 ml-auto">
+                  <button
+                    type="button"
+                    onClick={handleRunFree}
+                    className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg border gb-border gb-surface gb-ink hover:opacity-85 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <Play className="w-4 h-4 gb-accent" />
+                    <span>Jalankan</span>
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={handleCheckAnswer}
-                  className="inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold rounded-lg gb-accent-bg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>Periksa Jawaban</span>
-                </button>
+                  <button
+                    type="button"
+                    onClick={handleCheckAnswer}
+                    className="inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold rounded-lg gb-accent-bg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>Periksa Jawaban</span>
+                  </button>
+                </div>
               </div>
             </div>
 
             {/* Bottom Console & Test Results Panel */}
-            <div className="h-[245px] lg:h-[225px] xl:h-[265px] shrink-0 flex flex-col rounded-xl border gb-border gb-surface overflow-hidden">
+            <div
+              className={`${
+                mobilePane === 'tes' ? 'flex flex-1 min-h-0' : 'hidden'
+              } lg:flex lg:flex-none lg:h-[225px] xl:h-[265px] shrink-0 flex-col rounded-xl border gb-border gb-surface overflow-hidden`}
+            >
               {/* Tabs */}
-              <div className="flex items-center justify-between gap-4 px-3 py-2 border-b gb-border gb-subtle shrink-0">
-                <div className="flex items-center gap-4" role="tablist">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b gb-border gb-subtle shrink-0">
+                <div className="flex items-center gap-3 sm:gap-4 min-w-0" role="tablist">
                   <button
                     type="button"
                     role="tab"
@@ -415,28 +491,39 @@ export function LessonWorkspace({
                         : 'border-transparent gb-muted hover:text-[var(--gb-ink)]'
                     }`}
                   >
-                    Output & Input (Stdin)
+                    Output<span className="hidden sm:inline"> & Input (Stdin)</span>
                   </button>
                 </div>
 
-                {evalResult && consoleTab === 'tests' && (
-                  <div
-                    className={`flex items-center gap-1.5 text-xs font-semibold tabular-nums whitespace-nowrap ${
-                      evalResult.allPassed
-                        ? 'text-emerald-600 dark:text-emerald-400'
-                        : 'text-rose-600 dark:text-rose-400'
-                    }`}
+                <div className="flex items-center gap-2 shrink-0">
+                  {evalResult && consoleTab === 'tests' && (
+                    <div
+                      className={`flex items-center gap-1 text-xs font-semibold tabular-nums whitespace-nowrap ${
+                        evalResult.allPassed
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-rose-600 dark:text-rose-400'
+                      }`}
+                    >
+                      {evalResult.allPassed ? (
+                        <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                      ) : (
+                        <XCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                      )}
+                      <span>
+                        {evalResult.passedCount}/{evalResult.totalCount}
+                        <span className="hidden sm:inline"> Tes Lulus</span>
+                      </span>
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => setMobilePane('editor')}
+                    className="lg:hidden px-2.5 py-1 text-[11px] font-medium rounded-md border gb-border gb-surface gb-ink whitespace-nowrap cursor-pointer"
                   >
-                    {evalResult.allPassed ? (
-                      <CheckCircle2 className="w-4 h-4" />
-                    ) : (
-                      <XCircle className="w-4 h-4" />
-                    )}
-                    <span>
-                      {evalResult.passedCount}/{evalResult.totalCount} Tes Lulus
-                    </span>
-                  </div>
-                )}
+                    Ke Editor
+                  </button>
+                </div>
               </div>
 
               {/* Tab Content */}
@@ -444,19 +531,19 @@ export function LessonWorkspace({
                 {consoleTab === 'tests' ? (
                   !evalResult ? (
                     <div className="space-y-3">
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
-                        Klik <strong className="text-slate-800 dark:text-slate-200">Periksa Jawaban</strong> untuk menjalankan semua kasus uji otomatis berikut:
+                      <p className="text-xs gb-muted">
+                        Klik <strong className="gb-ink">Periksa Jawaban</strong> untuk menjalankan semua kasus uji otomatis berikut:
                       </p>
                       <div className="space-y-2">
                         {codingLesson!.testCases.map((tc, i) => (
                           <div
                             key={tc.id}
-                            className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/40 text-xs"
+                            className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-lg border gb-border gb-subtle text-xs"
                           >
-                            <span className="font-medium text-slate-700 dark:text-slate-300">
+                            <span className="font-medium gb-ink">
                               Kasus {i + 1}: {tc.label}
                             </span>
-                            <span className="text-slate-400 whitespace-nowrap">Belum diuji</span>
+                            <span className="gb-muted whitespace-nowrap">Belum diuji</span>
                           </div>
                         ))}
                       </div>
@@ -498,72 +585,147 @@ export function LessonWorkspace({
                         </div>
                       )}
 
-                      {evalResult.results.map((r, i) => (
-                        <div
-                          key={r.id}
-                          className={`rounded-lg border p-3.5 space-y-2 text-xs ${
-                            r.passed
-                              ? 'border-emerald-200 dark:border-emerald-900/70 bg-emerald-50/40 dark:bg-emerald-950/20'
-                              : 'border-rose-200 dark:border-rose-900/70 bg-rose-50/40 dark:bg-rose-950/20'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-semibold text-slate-800 dark:text-slate-100">
-                              Kasus {i + 1}: {r.label}
-                            </span>
-                            <span
-                              className={`inline-flex items-center gap-1 font-semibold whitespace-nowrap ${
-                                r.passed
-                                  ? 'text-emerald-700 dark:text-emerald-400'
-                                  : 'text-rose-700 dark:text-rose-400'
-                              }`}
-                            >
-                              {r.passed ? (
-                                <>
-                                  <CheckCircle2 className="w-3.5 h-3.5" />
-                                  LULUS
-                                </>
-                              ) : (
-                                <>
-                                  <XCircle className="w-3.5 h-3.5" />
-                                  GAGAL
-                                </>
-                              )}
-                            </span>
+                      {evalResult.results.map((r, i) => {
+                        const diff = !r.error && !r.passed ? computeOutputDiff(r.expectedOutput, r.actualOutput) : null;
+                        const errHint =
+                          r.error && r.errorCode
+                            ? getGoErrorHint({
+                                error: r.error,
+                                errorCode: r.errorCode,
+                                errorMeta: r.errorMeta,
+                              })
+                            : null;
+                        return (
+                          <div
+                            key={r.id}
+                            className={`rounded-lg border p-3.5 space-y-2 text-xs ${
+                              r.passed
+                                ? 'border-emerald-200 dark:border-emerald-900/70 bg-emerald-50/40 dark:bg-emerald-950/20'
+                                : 'border-rose-200 dark:border-rose-900/70 bg-rose-50/40 dark:bg-rose-950/20'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-semibold gb-ink">
+                                Kasus {i + 1}: {r.label}
+                              </span>
+                              <span
+                                className={`inline-flex items-center gap-1 font-semibold whitespace-nowrap ${
+                                  r.passed
+                                    ? 'text-emerald-700 dark:text-emerald-400'
+                                    : 'text-rose-700 dark:text-rose-400'
+                                }`}
+                              >
+                                {r.passed ? (
+                                  <>
+                                    <CheckCircle2 className="w-3.5 h-3.5" />
+                                    LULUS
+                                  </>
+                                ) : (
+                                  <>
+                                    <XCircle className="w-3.5 h-3.5" />
+                                    GAGAL
+                                  </>
+                                )}
+                              </span>
+                            </div>
+
+                            {r.stdin && (
+                              <div className="gb-muted font-mono">
+                                Input: <span className="gb-ink">{r.stdin}</span>
+                              </div>
+                            )}
+
+                            {r.error ? (
+                              <div className="space-y-2">
+                                <pre className="font-mono text-rose-700 dark:text-rose-300 whitespace-pre-wrap break-words gb-surface p-2.5 rounded border border-rose-200/70 dark:border-rose-900/60">
+                                  {r.error}
+                                </pre>
+                                {errHint && (
+                                  <div className="rounded-md border border-amber-500/35 bg-amber-500/10 p-2.5 text-[11px] gb-secondary space-y-1">
+                                    <div className="font-semibold" style={{ color: 'var(--gb-amber)' }}>
+                                      Saran Perbaikan: {errHint.title}
+                                    </div>
+                                    <p className="leading-relaxed">{errHint.suggestion}</p>
+                                    {errHint.example && (
+                                      <pre className="mt-1 p-1.5 rounded bg-slate-950 border border-slate-800 font-mono text-[11px] text-sky-300 overflow-x-auto">
+                                        {errHint.example}
+                                      </pre>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            ) : !r.passed && diff ? (
+                              <div className="space-y-2 pt-1">
+                                {diff.hint && (
+                                  <div className="text-[11px] font-medium px-2.5 py-1.5 rounded-md border border-amber-500/30 bg-amber-500/10 gb-ink">
+                                    {diff.hint}
+                                  </div>
+                                )}
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                  <div className="min-w-0">
+                                    <div className="text-[11px] font-medium gb-muted mb-1">
+                                      Output Diharapkan
+                                    </div>
+                                    <pre className="font-mono p-2 rounded gb-surface border gb-border gb-ink whitespace-pre-wrap break-words">
+                                      {diff.lines.map((line) => (
+                                        <div key={`exp-${line.lineNumber}`}>
+                                          {line.missingExpected ? (
+                                            <span className="gb-muted italic">(tidak ada baris {line.lineNumber})</span>
+                                          ) : (
+                                            line.expectedSegments.map((seg, sIdx) => (
+                                              <span
+                                                key={sIdx}
+                                                className={
+                                                  seg.changed
+                                                    ? 'bg-emerald-500/20 text-emerald-900 dark:text-emerald-200 rounded-[2px] px-0.5'
+                                                    : undefined
+                                                }
+                                              >
+                                                {seg.text}
+                                              </span>
+                                            ))
+                                          )}
+                                        </div>
+                                      ))}
+                                    </pre>
+                                  </div>
+                                  <div className="min-w-0">
+                                    <div className="text-[11px] font-medium gb-muted mb-1">
+                                      Output Kamu
+                                    </div>
+                                    <pre className="font-mono p-2 rounded gb-surface border border-rose-300/70 dark:border-rose-900/60 gb-ink whitespace-pre-wrap break-words">
+                                      {r.actualOutput ? (
+                                        diff.lines.map((line) => (
+                                          <div key={`act-${line.lineNumber}`}>
+                                            {line.missingActual ? (
+                                              <span className="text-rose-500/80 italic">(baris {line.lineNumber} kosong)</span>
+                                            ) : (
+                                              line.actualSegments.map((seg, sIdx) => (
+                                                <span
+                                                  key={sIdx}
+                                                  className={
+                                                    seg.changed
+                                                      ? 'bg-rose-500/20 text-rose-900 dark:text-rose-200 rounded-[2px] px-0.5'
+                                                      : undefined
+                                                  }
+                                                >
+                                                  {seg.text}
+                                                </span>
+                                              ))
+                                            )}
+                                          </div>
+                                        ))
+                                      ) : (
+                                        <span className="gb-muted">(kosong)</span>
+                                      )}
+                                    </pre>
+                                  </div>
+                                </div>
+                              </div>
+                            ) : null}
                           </div>
-
-                          {r.stdin && (
-                            <div className="text-slate-500 dark:text-slate-400 font-mono">
-                              Input: <span className="text-slate-800 dark:text-slate-200">{r.stdin}</span>
-                            </div>
-                          )}
-
-                          {r.error ? (
-                            <pre className="font-mono text-rose-700 dark:text-rose-300 whitespace-pre-wrap break-words bg-white/80 dark:bg-slate-950/60 p-2.5 rounded border border-rose-200/70 dark:border-rose-900/60">
-                              {r.error}
-                            </pre>
-                          ) : !r.passed ? (
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                              <div className="min-w-0">
-                                <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">
-                                  Output Diharapkan
-                                </div>
-                                <pre className="font-mono p-2 rounded bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 whitespace-pre-wrap break-words">
-                                  {r.expectedOutput}
-                                </pre>
-                              </div>
-                              <div className="min-w-0">
-                                <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">
-                                  Output Kamu
-                                </div>
-                                <pre className="font-mono p-2 rounded bg-white dark:bg-slate-950 border border-rose-200 dark:border-rose-900/60 text-rose-800 dark:text-rose-200 whitespace-pre-wrap break-words">
-                                  {r.actualOutput || '(kosong)'}
-                                </pre>
-                              </div>
-                            </div>
-                          ) : null}
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )
                 ) : (
@@ -571,7 +733,7 @@ export function LessonWorkspace({
                     <div className="md:col-span-4 min-w-0 flex flex-col">
                       <label
                         htmlFor="lesson-stdin"
-                        className="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5"
+                        className="text-xs font-medium gb-secondary mb-1.5"
                       >
                         Input (Stdin) Opsional
                       </label>
@@ -580,17 +742,17 @@ export function LessonWorkspace({
                         value={customStdin}
                         onChange={(e) => setCustomStdin(e.target.value)}
                         placeholder="Contoh: Siti 20"
-                        className="flex-1 min-h-[100px] w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-2.5 font-mono text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-sky-500 resize-none"
+                        className="flex-1 min-h-[100px] w-full rounded-lg border gb-border gb-subtle p-2.5 font-mono text-xs gb-ink focus:outline-none focus:border-[var(--gb-accent)] resize-none"
                       />
                     </div>
                     <div className="md:col-span-8 min-w-0 flex flex-col">
                       <div className="flex items-center justify-between mb-1.5">
-                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-400">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-medium gb-secondary">
                           <Terminal className="w-3.5 h-3.5" />
                           Output Program
                         </span>
                         {runResult && (
-                          <span className="text-[11px] text-slate-400 tabular-nums">
+                          <span className="text-[11px] gb-muted tabular-nums">
                             {runResult.executionMs} ms
                           </span>
                         )}
@@ -651,19 +813,19 @@ export function LessonWorkspace({
             className="fixed inset-0 bg-slate-950/50 backdrop-blur-[1px]"
             onClick={() => setDrawerOpen(false)}
           />
-          <div className="relative z-10 w-full max-w-sm bg-white dark:bg-slate-900 h-full flex flex-col border-r border-slate-200 dark:border-slate-800 shadow-xl">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+          <div className="relative z-10 w-full max-w-sm gb-surface h-full flex flex-col border-r gb-border shadow-xl">
+            <div className="flex items-center justify-between px-5 py-4 border-b gb-border">
               <div className="flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-sky-600 dark:text-sky-400" />
-                <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                  Daftar Materi (32)
+                <BookOpen className="w-4 h-4 gb-accent" />
+                <h2 className="text-base font-display font-bold gb-ink">
+                  Daftar Materi ({ALL_LESSONS.length})
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}
                 aria-label="Tutup daftar materi"
-                className="p-1.5 rounded-md text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                className="p-1.5 rounded-md gb-muted hover:bg-[var(--gb-subtle)] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -672,7 +834,7 @@ export function LessonWorkspace({
             <div className="flex-1 overflow-y-auto p-4 space-y-5">
               {CURRICULUM_CHAPTERS.map((chap) => (
                 <div key={chap.id}>
-                  <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 px-2 mb-2">
+                  <div className="text-xs font-semibold gb-muted px-2 mb-2">
                     Bab {chap.number}. {chap.title}
                   </div>
                   <div className="space-y-1">
@@ -687,20 +849,31 @@ export function LessonWorkspace({
                             onSelectLesson(item.id);
                             setDrawerOpen(false);
                           }}
+                          style={
+                            active
+                              ? {
+                                  backgroundColor: 'var(--gb-accent-soft)',
+                                  color: 'var(--gb-accent)',
+                                }
+                              : undefined
+                          }
                           className={`w-full text-left px-3 py-2 rounded-lg text-sm flex items-center justify-between gap-2 transition-colors cursor-pointer ${
                             active
-                              ? 'bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 font-semibold'
-                              : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                              ? 'font-semibold'
+                              : 'gb-secondary hover:bg-[var(--gb-subtle)] hover:text-[var(--gb-ink)]'
                           }`}
                         >
                           <span className="truncate">
-                            <span className="tabular-nums text-xs text-slate-400 mr-2">
+                            <span className="tabular-nums text-xs gb-muted mr-2">
                               {String(item.number).padStart(2, '0')}
                             </span>
                             {item.title}
                           </span>
                           {done && (
-                            <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                            <CheckCircle2
+                              className="w-4 h-4 shrink-0"
+                              style={{ color: 'var(--gb-emerald)' }}
+                            />
                           )}
                         </button>
                       );

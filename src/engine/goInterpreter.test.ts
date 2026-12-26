@@ -14,6 +14,15 @@ import {
 import { CloudClient, fetchCloudProgress, upsertCloudProgress } from '../utils/cloudProgress';
 import { getGoSuggestions, getInlineGhostText } from '../utils/goAutocomplete';
 import { getGoErrorHint } from '../utils/goDiagnostics';
+import { computeOutputDiff } from '../utils/outputDiff';
+import { formatGoCode } from '../utils/goFormat';
+import {
+  buildAppUrl,
+  buildPlaygroundShareUrl,
+  decodeBase64Url,
+  encodeBase64Url,
+  parseAppUrlState,
+} from '../utils/urlState';
 import {
   clearConfetti,
   createBurstParticles,
@@ -672,5 +681,80 @@ test('Sound effects: synthesizes pass/fail audio cues and respects mute preferen
     g.window = prevWindow;
   }
 });
+
+test('Lesson evaluator: propagates errorCode and errorMeta for failed runs', () => {
+  const missingImport = `package main\nfunc main() {\n    fmt.Println("hi")\n}`;
+  const res = evaluateLessonCode(missingImport, [
+    { id: 'tc-1', label: 'Basic', expectedOutput: 'hi' },
+  ]);
+  assert.equal(res.allPassed, false);
+  assert.equal(res.results[0].errorCode, 'MISSING_IMPORT');
+  assert.equal(res.results[0].errorMeta?.pkg, 'fmt');
+  assert.equal(res.results[0].errorMeta?.line, 3);
+});
+
+test('Output diff: highlights character changes and detects casing/whitespace hints', () => {
+  const casing = computeOutputDiff('Halo, Go!', 'halo, go!');
+  assert.equal(casing.lines[0].equal, false);
+  assert.match(casing.hint ?? '', /kapitalisasi/i);
+
+  const spacing = computeOutputDiff('Go Lang', 'GoLang');
+  assert.match(spacing.hint ?? '', /spasi/i);
+
+  const partial = computeOutputDiff('Halo, Go!', 'Halo, World!');
+  assert.deepEqual(
+    partial.lines[0].actualSegments.filter((s) => s.changed).map((s) => s.text),
+    ['World'],
+  );
+  assert.deepEqual(
+    partial.lines[0].expectedSegments.filter((s) => s.changed).map((s) => s.text),
+    ['Go'],
+  );
+});
+
+test('Go formatter: normalizes indentation idempotently while preserving strings and switch cases', () => {
+  const messy = `package main
+import "fmt"
+func main(){
+x := "{not a brace}"
+switch x {
+    case "a":
+fmt.Println(x)
+    default:
+fmt.Println("ok")
+}
+}`;
+  const formatted = formatGoCode(messy);
+  assert.equal(formatGoCode(formatted), formatted, 'formatGoCode should be idempotent');
+  assert.ok(formatted.includes('func main() {'));
+  assert.ok(formatted.includes('    x := "{not a brace}"'));
+  assert.ok(formatted.includes('    case "a":\n        fmt.Println(x)'));
+  assert.ok(formatted.includes('    default:\n        fmt.Println("ok")'));
+});
+
+test('URL state: supports lesson deep-linking and UTF-8 playground share roundtrip', () => {
+  const lessonUrl = buildAppUrl('https://von-lubke.github.io/go-bebas/', {
+    tab: 'workspace',
+    lessonId: 'go-12-if-else',
+  });
+  assert.equal(lessonUrl, '/go-bebas/?tab=workspace&lesson=go-12-if-else');
+  assert.deepEqual(parseAppUrlState('?tab=workspace&lesson=go-12-if-else'), {
+    tab: 'workspace',
+    lessonId: 'go-12-if-else',
+  });
+
+  const sampleCode = 'package main\nimport "fmt"\nfunc main() {\n    fmt.Println("Halo 🚀")\n}';
+  const encoded = encodeBase64Url(sampleCode);
+  assert.equal(decodeBase64Url(encoded), sampleCode);
+
+  const shared = buildPlaygroundShareUrl('https://von-lubke.github.io/go-bebas/', sampleCode, 'Budi 21');
+  assert.equal(shared.tooLarge, false);
+  assert.ok(shared.url);
+  const parsedShared = parseAppUrlState(new URL(shared.url!).search);
+  assert.equal(parsedShared.tab, 'playground');
+  assert.equal(parsedShared.playgroundCode, sampleCode);
+  assert.equal(parsedShared.playgroundStdin, 'Budi 21');
+});
+
 
 

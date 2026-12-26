@@ -1,3 +1,4 @@
+import { GoDiagnosticMeta, GoErrorCode } from './errors';
 import { runGoCode } from './interpreter';
 import { parseGo } from './parser';
 import { DeclNode, Expr, ProgramNode, Stmt } from './tokens';
@@ -35,6 +36,8 @@ export interface TestCaseResult {
   actualOutput: string;
   passed: boolean;
   error: string | null;
+  errorCode?: GoErrorCode | null;
+  errorMeta?: GoDiagnosticMeta;
   executionMs: number;
 }
 
@@ -243,6 +246,8 @@ export function evaluateLessonCode(
         actualOutput: run.stdout,
         passed: false,
         error: run.error,
+        errorCode: run.errorCode,
+        errorMeta: run.errorMeta,
         executionMs: run.executionMs,
       };
     }
@@ -260,6 +265,7 @@ export function evaluateLessonCode(
           actualOutput: run.stdout,
           passed: false,
           error: tc.requiredCodeCheck.message,
+          errorCode: null,
           executionMs: run.executionMs,
         };
       }
@@ -277,6 +283,7 @@ export function evaluateLessonCode(
       actualOutput: run.stdout,
       passed,
       error: null,
+      errorCode: null,
       executionMs: run.executionMs,
     };
   });
