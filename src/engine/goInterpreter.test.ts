@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runGoCode } from './interpreter';
 import { evaluateLessonCode } from './evaluator';
-import { ALL_LESSONS } from '../data/curriculum';
+import { ALL_LESSONS, CURRICULUM_CHAPTERS } from '../data/curriculum';
 import { CHEATSHEET_ENTRIES, PLAYGROUND_TEMPLATES } from '../data/playgroundTemplates';
 import {
   calculateLevel,
@@ -180,10 +180,14 @@ func main() {
   assert.match(res.error!, /Baris 5/);
 });
 
-test('Curriculum integrity: all 32 lessons exist and have sequential numbering', () => {
-  assert.equal(ALL_LESSONS.length, 32);
+test('Curriculum integrity: all 12 chapters and 51 lessons exist with sequential numbering and unique IDs', () => {
+  assert.equal(CURRICULUM_CHAPTERS.length, 12);
+  assert.equal(ALL_LESSONS.length, 51);
+  const ids = new Set<string>();
   ALL_LESSONS.forEach((lesson, idx) => {
     assert.equal(lesson.number, idx + 1, `Lesson ${lesson.id} should be number ${idx + 1}`);
+    assert.equal(ids.has(lesson.id), false, `Duplicate lesson id ${lesson.id}`);
+    ids.add(lesson.id);
   });
 });
 
@@ -843,6 +847,93 @@ test('Cloud progress: falls back gracefully when Supabase schema lacks daily_goa
   assert.ok(legacyUpsertedPayload);
   assert.equal('daily_goal' in legacyUpsertedPayload!, false);
   assert.equal('activity_log' in legacyUpsertedPayload!, false);
+});
+
+test('Go interpreter: UTF-8 byte/rune length, strings.Builder, encoding/json, slices, and select', () => {
+  const utf8Code = `
+package main
+import (
+    "fmt"
+    "strings"
+)
+func main() {
+    s := "Go🚀"
+    var b strings.Builder
+    for i, r := range s {
+        b.WriteString(fmt.Sprintf("%d:%c ", i, r))
+    }
+    fmt.Println(len(s), len([]rune(s)), strings.TrimSpace(b.String()))
+}`;
+  const utf8Res = runGoCode(utf8Code);
+  assert.equal(utf8Res.error, null, utf8Res.error ?? '');
+  assert.equal(utf8Res.stdout.trim(), '6 3 0:G 1:o 2:🚀');
+
+  const jsonCode = `
+package main
+import (
+    "encoding/json"
+    "fmt"
+)
+type Item struct {
+    Nama   string \`json:"nama"\`
+    Harga  int    \`json:"harga"\`
+    Diskon int    \`json:"diskon,omitempty"\`
+    Secret string \`json:"-"\`
+    hidden string
+}
+func main() {
+    raw, err := json.Marshal(Item{Nama: "Kopi", Harga: 15000, Secret: "x", hidden: "y"})
+    if err != nil {
+        panic(err)
+    }
+    fmt.Println(string(raw))
+    var out Item
+    if err := json.Unmarshal(raw, &out); err != nil {
+        panic(err)
+    }
+    fmt.Println(out.Nama, out.Harga)
+}`;
+  const jsonRes = runGoCode(jsonCode);
+  assert.equal(jsonRes.error, null, jsonRes.error ?? '');
+  assert.equal(jsonRes.stdout.trim(), '{"nama":"Kopi","harga":15000}\nKopi 15000');
+
+  const slicesAndSelectCode = `
+package main
+import (
+    "fmt"
+    "slices"
+)
+func main() {
+    nums := []int{30, 10, 20}
+    slices.Sort(nums)
+    fmt.Println(nums, slices.Contains(nums, 20), slices.Index(nums, 30))
+
+    ch := make(chan string, 1)
+    select {
+    case v := <-ch:
+        fmt.Println(v)
+    default:
+        fmt.Println("empty")
+    }
+    ch <- "ok"
+    select {
+    case v, ok := <-ch:
+        fmt.Println(v, ok)
+    }
+}`;
+  const ssRes = runGoCode(slicesAndSelectCode);
+  assert.equal(ssRes.error, null, ssRes.error ?? '');
+  assert.equal(ssRes.stdout.trim(), '[10 20 30] true 2\nempty\nok true');
+
+  const selectDeadlock = runGoCode(`
+package main
+func main() {
+    ch := make(chan int)
+    select {
+    case <-ch:
+    }
+}`);
+  assert.equal(selectDeadlock.errorCode, 'DEADLOCK');
 });
 
 

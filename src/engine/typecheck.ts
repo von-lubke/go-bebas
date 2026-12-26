@@ -19,6 +19,8 @@ const KNOWN_STDLIB_PACKAGES = new Set([
   'sort',
   'errors',
   'time',
+  'json',
+  'slices',
 ]);
 
 type StaticType =
@@ -120,6 +122,31 @@ const STDLIB_EXPORTS: Record<string, Record<string, StaticType>> = {
     Millisecond: INT_TYPE,
     Second: INT_TYPE,
     Sleep: fnType([INT_TYPE], []),
+  },
+  json: {
+    Marshal: fnType([ANY_TYPE], [{ kind: 'slice', elem: INT_TYPE }, ERROR_TYPE]),
+    MarshalIndent: fnType(
+      [ANY_TYPE, STRING_TYPE, STRING_TYPE],
+      [{ kind: 'slice', elem: INT_TYPE }, ERROR_TYPE],
+    ),
+    Unmarshal: fnType([{ kind: 'slice', elem: INT_TYPE }, ANY_TYPE], [ERROR_TYPE]),
+  },
+  slices: {
+    Sort: fnType([UNKNOWN], []),
+    Contains: fnType([UNKNOWN, UNKNOWN], [BOOL_TYPE]),
+    Index: fnType([UNKNOWN, UNKNOWN], [INT_TYPE]),
+    Reverse: fnType([UNKNOWN], []),
+  },
+};
+
+const STDLIB_TYPE_METHODS: Record<string, Record<string, StaticType>> = {
+  'strings.Builder': {
+    WriteString: fnType([STRING_TYPE], [INT_TYPE, ERROR_TYPE]),
+    WriteByte: fnType([INT_TYPE], [ERROR_TYPE]),
+    WriteRune: fnType([INT_TYPE], [INT_TYPE, ERROR_TYPE]),
+    String: fnType([], [STRING_TYPE]),
+    Len: fnType([], [INT_TYPE]),
+    Reset: fnType([], []),
   },
 };
 
@@ -721,6 +748,18 @@ class GoTypeChecker {
         }
         return;
       }
+      case 'SelectStmt': {
+        for (const clause of stmt.cases) {
+          const caseEnv = new ScopeEnv(env);
+          if (clause.comm) {
+            this.checkStmt(clause.comm, caseEnv, expectedReturns, hasNamedReturns);
+          }
+          for (const cs of clause.body) {
+            this.checkStmt(cs, caseEnv, expectedReturns, hasNamedReturns);
+          }
+        }
+        return;
+      }
       case 'DeferStmt':
       case 'GoStmt':
         this.inferCall(stmt.call, env);
@@ -912,6 +951,8 @@ class GoTypeChecker {
           obj = obj.elem;
         }
         if (obj.kind === 'named') {
+          const stdlibMethod = STDLIB_TYPE_METHODS[obj.name]?.[expr.field];
+          if (stdlibMethod) return stdlibMethod;
           const method = this.methods.get(obj.name)?.get(expr.field);
           if (method) return method;
           const def = this.typeDefs.get(obj.name);

@@ -137,6 +137,18 @@ test('Differential: language edge cases match real go run', () => {
         name: 'slice append preserves capacity',
         code: `package main\nimport "fmt"\nfunc main() {\n\ts := []int{1, 2, 3}\n\ts = append(s, 4)\n\tfmt.Println(len(s), s)\n}`,
       },
+      {
+        name: 'UTF-8 byte offset range and rune length',
+        code: `package main\nimport "fmt"\nfunc main() {\n\ts := "Go🚀!"\n\tfmt.Println(len(s), len([]rune(s)))\n\tfor i, r := range s {\n\t\tfmt.Printf("%d:%c ", i, r)\n\t}\n\tfmt.Println()\n}`,
+      },
+      {
+        name: 'encoding/json marshal with struct tags and unmarshal into slice',
+        code: `package main\nimport (\n\t"encoding/json"\n\t"fmt"\n)\ntype Produk struct {\n\tNama string \`json:"nama"\`\n\tHarga int \`json:"harga"\`\n\tPromo int \`json:"promo,omitempty"\`\n\tToken string \`json:"-"\`\n}\nfunc main() {\n\traw, _ := json.Marshal([]Produk{{Nama: "Teh", Harga: 8000, Token: "abc"}})\n\tfmt.Println(string(raw))\n\tvar out []Produk\n\t_ = json.Unmarshal(raw, &out)\n\tfmt.Println(len(out), out[0].Nama, out[0].Harga)\n}`,
+      },
+      {
+        name: 'select non-blocking default and ready channel receive',
+        code: `package main\nimport "fmt"\nfunc main() {\n\tch := make(chan string, 1)\n\tselect {\n\tcase v := <-ch:\n\t\tfmt.Println(v)\n\tdefault:\n\t\tfmt.Println("kosong")\n\t}\n\tch <- "siap"\n\tselect {\n\tcase v := <-ch:\n\t\tfmt.Println(v)\n\t}\n}`,
+      },
     ];
 
     for (const vc of validCases) {

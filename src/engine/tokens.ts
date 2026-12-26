@@ -140,6 +140,7 @@ export interface StructFieldSpec {
   name: string;
   type: TypeExpr;
   embedded?: boolean;
+  tag?: string;
 }
 
 export interface InterfaceMethodSpec {
@@ -201,6 +202,7 @@ export type Stmt =
   | ForStmt
   | RangeStmt
   | SwitchStmt
+  | SelectStmt
   | BranchStmt
   | DeferStmt
   | GoStmt
@@ -272,6 +274,18 @@ export interface SwitchStmt {
   init?: Stmt;
   tag?: Expr;
   cases: SwitchCaseClause[];
+  line: number;
+}
+
+export interface SelectCaseClause {
+  comm: SendStmt | AssignStmt | ExprStmt | null; // null => default
+  body: Stmt[];
+  line: number;
+}
+
+export interface SelectStmt {
+  kind: 'SelectStmt';
+  cases: SelectCaseClause[];
   line: number;
 }
 

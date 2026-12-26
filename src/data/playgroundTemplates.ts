@@ -136,6 +136,63 @@ func main() {
     }
 }`,
   },
+  {
+    id: 'tpl-json-struct',
+    title: 'JSON & Struct Tag',
+    category: 'Backend & JSON',
+    description: 'Serialisasi struct Go ke JSON rapi dengan struct tag dan parsing balik memakai json.Unmarshal.',
+    code: `package main
+
+import (
+    "encoding/json"
+    "fmt"
+)
+
+type Produk struct {
+    Nama  string \`json:"nama"\`
+    Harga int    \`json:"harga"\`
+    Aktif bool   \`json:"aktif"\`
+}
+
+func main() {
+    p := Produk{Nama: "Kopi Susu", Harga: 22000, Aktif: true}
+    raw, err := json.MarshalIndent(p, "", "  ")
+    if err != nil {
+        fmt.Println("Error:", err)
+        return
+    }
+    fmt.Println(string(raw))
+
+    var hasil Produk
+    _ = json.Unmarshal(raw, &hasil)
+    fmt.Printf("Parsed: %s (Rp%d)\\n", hasil.Nama, hasil.Harga)
+}`,
+  },
+  {
+    id: 'tpl-select-channel',
+    title: 'Select Multi-Channel',
+    category: 'Konkurensi',
+    description: 'Memantau beberapa channel sekaligus dengan select dan fallback default non-blocking.',
+    code: `package main
+
+import "fmt"
+
+func main() {
+    chFast := make(chan string, 1)
+    chSlow := make(chan string, 1)
+
+    chFast <- "Respon cepat dari cache"
+
+    select {
+    case msg := <-chFast:
+        fmt.Println("Diterima:", msg)
+    case msg := <-chSlow:
+        fmt.Println("Diterima:", msg)
+    default:
+        fmt.Println("Belum ada pesan")
+    }
+}`,
+  },
 ];
 
 export const CHEATSHEET_ENTRIES: CheatsheetEntry[] = [
@@ -297,6 +354,49 @@ func main() {
         ch <- "Selesai dari goroutine!"
     }()
     fmt.Println(<-ch)
+}`,
+  },
+  {
+    id: 'cs-json',
+    category: 'JSON & Backend',
+    title: 'JSON Marshal & Unmarshal',
+    description: 'Mengubah struct bertag json:"..." ke teks JSON dan mem-parsing balik ke struct.',
+    code: `package main
+import (
+    "encoding/json"
+    "fmt"
+)
+
+type User struct {
+    Nama string \`json:"nama"\`
+    Umur int    \`json:"umur"\`
+}
+
+func main() {
+    raw, _ := json.Marshal(User{Nama: "Ayu", Umur: 23})
+    fmt.Println(string(raw))
+    var u User
+    _ = json.Unmarshal(raw, &u)
+    fmt.Println(u.Nama, u.Umur)
+}`,
+  },
+  {
+    id: 'cs-select',
+    category: 'Konkurensi',
+    title: 'Select & Default Non-Blocking',
+    description: 'Menerima dari channel yang siap atau langsung menjalankan default jika belum ada data.',
+    code: `package main
+import "fmt"
+
+func main() {
+    ch := make(chan string, 1)
+    ch <- "siap"
+    select {
+    case v := <-ch:
+        fmt.Println("Channel:", v)
+    default:
+        fmt.Println("Kosong")
+    }
 }`,
   },
 ];
